@@ -307,9 +307,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
       <template v-if="!props.hidePagination">
         <BRow align-h="between" align-v="center" class="w-100">
           <BCol cols="auto">
-            <BFormSelect v-model="$datagrid.limit" class="form-select-solid" disabled size="sm">
-              <BFormSelectOption :value="10">10</BFormSelectOption>
-            </BFormSelect>
+            <BFormSelect v-model="$datagrid.limit" :options="[$datagrid.limit]" class="form-select-solid" disabled size="sm" />
           </BCol>
 
           <BCol v-show="!$datagrid.loading" cols="auto">
