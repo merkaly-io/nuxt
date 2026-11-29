@@ -144,8 +144,8 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
 <template>
   <BCard no-body>
-    <BCardHeader v-if="!props.hideHeader" class="align-items-center position-relative">
-      <BCardTitle>
+    <BCardHeader v-if="!props.hideHeader" class="d-flex flex-wrap justify-content-between align-items-center position-relative">
+      <BCardTitle class="d-flex align-items-center my-2 me-2">
         <div v-if="hasBulkSlot && !props.hideSelect && selectionState.selectedCount" class="w-35px">
           <DropdownIcon icon="caret-down" toggle-class="p-2">
             <slot name="bulk" v-bind="{ items: selectionState.selectedItems, count: selectionState.selectedCount }" />
@@ -161,7 +161,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
         </slot>
       </BCardTitle>
 
-      <div class="card-toolbar flex-row-fluid justify-content-end gap-3 m-0">
+      <div class="card-toolbar d-flex flex-wrap flex-fill flex-row-fluid align-items-center justify-content-end gap-3 m-0">
         <slot name="toolbar" />
 
         <template v-if="canFilter">
@@ -226,7 +226,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
             </BTh>
 
             <template v-for="[key, column] in visibleColumns" :key="key">
-              <BTh :class="[column.class, column.thClass, 'text-nowrap']">
+              <BTh :class="['text-muted text-nowrap', column.class, column.thClass]">
                 <slot :name="`head[${key}]`" v-bind="{ column,  key }">
                   <span v-text="column.title ?? sentenceCase(key)" />
                 </slot>
