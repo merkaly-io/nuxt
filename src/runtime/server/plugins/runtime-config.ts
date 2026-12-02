@@ -43,7 +43,7 @@ const RUNTIME_CONFIG_CHECKS: RuntimeConfigCheck[] = [
   { path: ['auth0', 'domain'], env: 'NUXT_PUBLIC_MERKALY_AUTH0_DOMAIN', expected: 'empty or a string', isValid: isOptionalString },
   { path: ['auth0', 'callbackUrl'], env: 'NUXT_PUBLIC_MERKALY_AUTH0_CALLBACK_URL', expected: 'a path or an absolute URL', isValid: isPathOrAbsoluteUrl },
   { path: ['auth0', 'logoutUrl'], env: 'NUXT_PUBLIC_MERKALY_AUTH0_LOGOUT_URL', expected: 'a path or an absolute URL', isValid: isPathOrAbsoluteUrl },
-  { path: ['posthog'], env: 'NUXT_PUBLIC_MERKALY_POSTHOG', expected: `empty or a "${POSTHOG_KEY_PREFIX}" key`, isValid: isOptionalPosthogKey },
+  { path: ['posthog', 'key'], env: 'NUXT_PUBLIC_MERKALY_POSTHOG_KEY', expected: `empty or a "${POSTHOG_KEY_PREFIX}" key`, isValid: isOptionalPosthogKey },
 ];
 
 function getConfigValue(config: Record<string, unknown>, path: string[]) {

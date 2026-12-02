@@ -8,14 +8,14 @@ export default defineNuxtPlugin(() => {
 
   const { public: $config } = useRuntimeConfig();
 
-  if (!$config.merkaly.posthog) {
-    console.warn('[posthog] merkaly.posthog is empty, analytics disabled'); // loud, not fatal
+  if (!$config.merkaly.posthog?.key) {
+    console.warn('[posthog] merkaly.posthog.key is empty, analytics disabled'); // loud, not fatal
     return;
   }
 
-  const personalData = $config.merkaly.posthogPersonalData !== false; // off: no email, name nor page text leave the browser
+  const personalData = $config.merkaly.posthog?.personalData !== false; // off: no email, name nor page text leave the browser
 
-  posthog.init($config.merkaly.posthog, {
+  posthog.init($config.merkaly.posthog.key, {
     api_host: '/phog', // first-party proxy
     ui_host: 'https://us.posthog.com',
     ...(personalData ? {} : {

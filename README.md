@@ -34,7 +34,7 @@ The server checks the resolved runtime config when it starts and refuses to boot
 | `auth0.domain` | `NUXT_PUBLIC_MERKALY_AUTH0_DOMAIN` | Optional here; the app that logs users in requires it. |
 | `auth0.callbackUrl` | `NUXT_PUBLIC_MERKALY_AUTH0_CALLBACK_URL` | Required, path or absolute URL (default `/auth`). |
 | `auth0.logoutUrl` | `NUXT_PUBLIC_MERKALY_AUTH0_LOGOUT_URL` | Required, path or absolute URL (default `/`). |
-| `posthog` | `NUXT_PUBLIC_MERKALY_POSTHOG` | Optional: empty disables PostHog, otherwise a `phc_` key. |
+| `posthog.key` | `NUXT_PUBLIC_MERKALY_POSTHOG_KEY` | Optional: empty disables PostHog, otherwise a `phc_` key. |
 
 The module only requires what every app needs. A value that only some apps need (for example the Auth0 client of an app with login, or an app's own variables such as `APP_WWW_URL`) is checked by that app.
 
@@ -282,14 +282,16 @@ first-party proxy. Set the project key and the module does the rest:
 ```ts
 export default defineNuxtConfig({
   merkaly: {
-    posthog: process.env.POSTHOG_KEY, // phc_...
+    posthog: {
+      key: process.env.POSTHOG_KEY, // phc_...
+    },
   },
 });
 ```
 
 Without a key nothing is installed: no plugin, no proxy route and no
 `posthog-js` in the bundle. With a key it lands in
-`runtimeConfig.public.merkaly.posthog`, so `NUXT_PUBLIC_MERKALY_POSTHOG`
+`runtimeConfig.public.merkaly.posthog.key`, so `NUXT_PUBLIC_MERKALY_POSTHOG_KEY`
 overrides it at runtime.
 
 **Client plugin.** Initializes `posthog-js` **only in production builds**
@@ -300,7 +302,7 @@ logout. The app can keep using `import posthog from 'posthog-js'` for
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
-**Personal data.** Apps for buyers (the store) set `posthogPersonalData: false`:
+**Personal data.** Apps for buyers (the store) set `posthog.personalData: false`:
 the plugin calls `identify(sub)` with no email nor name, and initializes with
 `mask_all_text`, `mask_all_element_attributes` and session recordings with every
 text masked, so autocapture never sends names, addresses or input values (LGPD).
@@ -309,8 +311,10 @@ Default `true` keeps `identify(sub, { email, name })` for the internal apps.
 ```ts
 export default defineNuxtConfig({
   merkaly: {
-    posthog: process.env.POSTHOG_KEY,
-    posthogPersonalData: false, // buyers: opaque id only
+    posthog: {
+      key: process.env.POSTHOG_KEY,
+      personalData: false, // buyers: opaque id only
+    },
   },
 });
 ```
