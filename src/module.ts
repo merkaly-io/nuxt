@@ -83,8 +83,10 @@ export interface MerkalyModuleOptions {
     domain: string;
     localhost: string;
   };
-  /** PostHog project key (`phc_...`, US region). Empty installs nothing. */
-  posthog?: string;
+  posthog?: {
+    key?: string; // PostHog project key (`phc_...`, US region); empty installs nothing
+    maskPersonalData?: boolean; // true: identify by the Auth0 id only and mask page text (buyer apps, LGPD); defaults to false
+  };
   sentry: {
     dsn: string;
     project: string;
@@ -135,7 +137,10 @@ const defaultOptions: MerkalyModuleOptions = {
     domain: '',
     localhost: '',
   },
-  posthog: '',
+  posthog: {
+    key: '',
+    maskPersonalData: false,
+  },
   sentry: {
     dsn: '',
     project: '',
@@ -161,7 +166,7 @@ function hasPlausibleConfig(options: MerkalyModuleOptions) {
 }
 
 function hasPosthogConfig(options: MerkalyModuleOptions) {
-  return Boolean(options.posthog);
+  return Boolean(options.posthog?.key);
 }
 
 function hasSentryBuildConfig(options: MerkalyModuleOptions) {
@@ -313,7 +318,10 @@ function configureRuntimeConfig(nuxt: Nuxt, options: MerkalyModuleOptions) {
       i18n: options.i18n,
       money: options.money,
       plausible: options.plausible,
-      posthog: options.posthog, // NUXT_PUBLIC_MERKALY_POSTHOG overrides it at runtime
+      posthog: {
+        key: options.posthog?.key, // NUXT_PUBLIC_MERKALY_POSTHOG_KEY overrides it at runtime
+        maskPersonalData: options.posthog?.maskPersonalData,
+      },
       sentry: {
         dsn: options.sentry.dsn,
         project: options.sentry.project,
