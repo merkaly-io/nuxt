@@ -300,6 +300,21 @@ logout. The app can keep using `import posthog from 'posthog-js'` for
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
+**Personal data.** Apps for buyers (the store) set `posthogPersonalData: false`:
+the plugin calls `identify(sub)` with no email nor name, and initializes with
+`mask_all_text`, `mask_all_element_attributes` and session recordings with every
+text masked, so autocapture never sends names, addresses or input values (LGPD).
+Default `true` keeps `identify(sub, { email, name })` for the internal apps.
+
+```ts
+export default defineNuxtConfig({
+  merkaly: {
+    posthog: process.env.POSTHOG_KEY,
+    posthogPersonalData: false, // buyers: opaque id only
+  },
+});
+```
+
 **Proxy `/phog/**`.** A Nitro server route, so apps must run as a Node server
 (`node .output/server`), not as static files.
 
