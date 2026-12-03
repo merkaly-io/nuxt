@@ -71,12 +71,14 @@ export interface MerkalyModuleOptions {
    * Default currency/locale for `MKFormatMoney`, `MKInputMoney` and
    * `useMoneyFormat()`. Apps can override it at runtime with
    * `setMoneyDefaults()` (e.g. after loading the organization) and per
-   * component with the `currency` / `locale` props.
+   * component with the `currency` / `locale` props. Without @nuxtjs/i18n,
+   * `locale` is also the language of `MKFormatDate`, `MKFormatNumber` and
+   * `formatRecentDate`.
    */
   money?: {
     /** ISO 4217 code, e.g. `BRL`. Defaults to `USD`. */
     currency?: string;
-    /** BCP 47 locale, e.g. `pt-BR`. Defaults to `en-US`. */
+    /** BCP 47 locale, e.g. `pt-BR`. Money defaults to `en-US`, dates to the browser language. */
     locale?: string;
   };
   plausible?: {
@@ -130,8 +132,7 @@ const defaultOptions: MerkalyModuleOptions = {
     strategy: 'no_prefix',
   },
   money: {
-    currency: 'USD',
-    locale: 'en-US',
+    currency: 'USD', // no default locale: unset, money falls back to en-US and dates to the browser language
   },
   plausible: {
     domain: '',
