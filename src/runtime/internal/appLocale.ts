@@ -18,8 +18,8 @@ export function getAppLocale(): string | undefined {
 
   if (i18nLocale) return i18nLocale;
 
-  const money = nuxtApp.runWithContext(() => useState<MoneyDefaults>('merkaly:money', () => ({}))).value;
+  const money = nuxtApp.runWithContext(() => useState<MoneyDefaults>('merkaly:money', () => ({}))) as Ref<MoneyDefaults>; // sync callback, typed as maybe-Promise
   const config = (nuxtApp.$config.public.merkaly as { money?: MoneyDefaults } | undefined)?.money;
 
-  return money.locale || config?.locale || undefined;
+  return money.value.locale || config?.locale || undefined;
 }
