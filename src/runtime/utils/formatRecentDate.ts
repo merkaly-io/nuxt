@@ -1,8 +1,7 @@
-import type { Ref } from 'vue';
-import { tryUseNuxtApp } from '#imports';
+import { getAppLocale } from '../internal/appLocale';
 
 export interface FormatRecentDateOptions {
-  /** BCP 47 locale (`pt-BR`, `pt`). Defaults to the active i18n locale, else the runtime one. */
+  /** BCP 47 locale (`pt-BR`, `pt`). Defaults to the app language (i18n, else merkaly.money), else the runtime one. */
   locale?: string;
   /** Milliseconds under which the date shows as relative text. Defaults to 24 hours. */
   threshold?: number;
@@ -18,12 +17,6 @@ const UNITS = [
 
 const FULL_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'short', year: 'numeric' };
 
-function getActiveLocale() { // i18n is optional in the module; outside a component there is no app
-  const nuxtApp = tryUseNuxtApp() as { $i18n?: { locale?: Ref<string> } } | null;
-
-  return nuxtApp?.$i18n?.locale?.value;
-}
-
 // "há 3 horas" under the threshold, else "27 de nov. de 2026, 00:33"; future dates in full; undefined without a valid date
 export function formatRecentDate(date?: Date | string | number | null, options: FormatRecentDateOptions = {}) {
   if (date === undefined || date === null || date === '') return undefined;
@@ -32,7 +25,7 @@ export function formatRecentDate(date?: Date | string | number | null, options: 
 
   if (Number.isNaN(value.getTime())) return undefined;
 
-  const locale = options.locale || getActiveLocale();
+  const locale = options.locale || getAppLocale();
   const elapsed = Date.now() - value.getTime();
 
   if (elapsed < 0 || elapsed >= (options.threshold ?? DAY)) {

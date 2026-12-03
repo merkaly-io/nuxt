@@ -460,6 +460,18 @@ apps can call the same `@brazilian-utils/brazilian-utils` functions to validate 
 <MKInputCep v-model="form.cep" :state="errors.cep ? false : null" />
 ```
 
+## Dates and numbers in the app language
+
+`MKFormatDate` (including `format="relative"`), `MKFormatNumber` and `formatRecentDate` format in the app
+language, not the browser one. The locale is resolved in this order:
+
+1. The `locale` prop/option: `<MKFormatDate :date="order.createdAt" format="relative" locale="pt-BR" />`
+2. The active `@nuxtjs/i18n` locale (its `language`, e.g. `pt-BR` for code `pt`), reactive: switching language re-renders
+3. The money locale: `setMoneyDefaults({ locale })`, else the `merkaly.money.locale` module option
+4. The default of each one: `NuxtTime`/`Intl` use the browser language, `MKFormatNumber` uses `en-US`
+
+Apps with `merkaly.i18n` need nothing else; apps without it set `merkaly.money.locale`.
+
 ## Time left (`useTimeLeft`, `formatTimeLeft`)
 
 Countdowns to a date (for example the payment window of a supplier order) use the two largest units,
@@ -482,7 +494,7 @@ and a missing or invalid date returns `undefined`, so a tooltip bound to it stay
 <span v-b-tooltip.hover.top="formatRecentDate(order.createdAt)">...</span>
 ```
 
-- `locale`: BCP 47 locale; defaults to the active `@nuxtjs/i18n` locale, else the runtime one.
+- `locale`: BCP 47 locale; defaults to the app language (see [Dates and numbers in the app language](#dates-and-numbers-in-the-app-language)).
 - `threshold`: milliseconds under which the date is relative; defaults to 24 hours.
 
 ## Pagination (`usePagination`)
