@@ -1,0 +1,4 @@
+.b-form-group > legend.form-label.col-form-label { /* non-native controls get a legend: col-form-label pushed them below the inputs' label */
+  padding-bottom: 0;
+  margin-bottom: .5rem; /* Bootstrap's form-label margin */
+}

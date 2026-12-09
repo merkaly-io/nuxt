@@ -363,6 +363,10 @@ function configureBootstrapVueNext(nuxt: Nuxt, components: BvnComponentProps) {
   );
 }
 
+function configureFormStyles(nuxt: Nuxt, resolver: Resolver) {
+  nuxt.options.css.push(resolver.resolve('./runtime/assets/form-group.css')); // label and legend of BFormGroup at the same height
+}
+
 function configureNotivue(nuxt: Nuxt) {
   nuxt.options.css.push('notivue/notification.css');
   nuxt.options.css.push('notivue/animations.css');
@@ -545,6 +549,7 @@ export default defineNuxtModule<MerkalyModuleOptions>({
     const resolver = createResolver(import.meta.url);
 
     configureNuxtOptions(nuxt, options);
+    configureFormStyles(nuxt, resolver);
     await configureExternalIntegrations(nuxt, logger);
 
     registerRuntimeFeatures(options, resolver);
