@@ -406,6 +406,7 @@ function configureVite(nuxt: Nuxt, options: MerkalyModuleOptions) {
         '@vueuse/integrations/useChangeCase', // shipped with change-case, used by the apps
         'bootstrap-vue-next/components/**',
         'bootstrap-vue-next/composables/**',
+        'cep-promise', // useCep, imported on the first lookup
         'class-transformer',
         'class-validator',
         'posthog-js', // module dep; apps import it even without a key in dev (www)
