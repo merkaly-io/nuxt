@@ -240,7 +240,7 @@ if (response?.ok && response.body) {
 
 The module pre-bundles the shared deps up front: `@brazilian-utils/brazilian-utils`, every `@merkaly/api` entry,
 every `bootstrap-vue-next` component and composable (trailing globs expand
-against the package `exports`), `@vueuse/integrations/useChangeCase`,
+against the package `exports`), `@vueuse/integrations/useChangeCase`, `cep-promise` (`useCep`),
 `class-transformer`, `class-validator`, `posthog-js` (with or without a PostHog
 key, apps import it) and `reflect-metadata`. A dep found at
 runtime makes Vite re-optimize and reload, which breaks the dynamic import of
@@ -458,6 +458,36 @@ apps can call the same `@brazilian-utils/brazilian-utils` functions to validate 
 <MKInputCpf v-model="form.cpf" />
 <MKInputPhone v-model="form.phone" size="sm" />
 <MKInputCep v-model="form.cep" :state="errors.cep ? false : null" />
+```
+
+## Address from the CEP (`useCep`)
+
+`useCep(address, options?)` watches the CEP of an address and, once it has 8 digits, looks it up with
+[`cep-promise`](https://github.com/BrasilAPI/cep-promise) (ViaCEP, then the other services when one fails),
+straight from the browser. It fills `street`, `district`, `city` and `state` (UF) **only when they are
+empty**, so it never replaces what the person typed; number and complement stay manual. It never runs on
+the server, and a slower answer for an older CEP is dropped.
+
+- `address`: the address object (ref, getter or `defineModel`); the composable writes into it.
+- `options.field`: key of the CEP in the address, defaults to `postalCode` (e.g. `'zipCode'`).
+- `options.debounce`: ms after the last keystroke, defaults to `300`.
+
+It returns `loading`, `error` (`'notFound'` when the CEP does not exist, `'unavailable'` when no service
+answered, `undefined` otherwise; an incomplete CEP clears it) and `searchCepAddress(cep)` to retry.
+On error the UI shows a hint and lets the person fill the address by hand. Buyer-facing texts must not
+name the services (white label).
+
+```vue
+<script lang="ts" setup>
+const address = defineModel<{ postalCode?: string, street?: string, district?: string, city?: string, state?: string }>({ required: true });
+const { error: cepError, loading: cepLoading } = useCep(address);
+</script>
+
+<template>
+  <MKInputCep v-model="address.postalCode" />
+  <BSpinner v-if="cepLoading" small />
+  <small v-if="cepError" v-text="$t('cep.fillByHand')" />
+</template>
 ```
 
 ## Dates and numbers in the app language
