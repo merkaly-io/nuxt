@@ -5,6 +5,7 @@ import type { Size } from 'bootstrap-vue-next';
 import { useDebounceFn } from '@vueuse/core';
 import type { OptionConsumer, VueSelectProps } from 'vue-select';
 import VSelect from 'vue-select';
+import { useI18n } from 'vue-i18n';
 import FormatIcon from '../format/FormatIcon.vue';
 
 const emit = defineEmits({
@@ -30,6 +31,8 @@ const props = defineProps({
   selectedItem: { type: Object as PropType<T>, default: undefined },
   size: { type: String as PropType<Size>, default: () => undefined },
 });
+
+const { t } = useI18n({ useScope: 'local' });
 
 const model = defineModel({ type: [String, Object, Number, Boolean, Array], default: undefined });
 
@@ -153,9 +156,9 @@ const isRequired = computed(() => {
 
     <template #no-options="scope">
       <slot name="no-options" v-bind="scope">
-        <span v-if="scope.loading">Searching for "{{ scope.search }}"</span>
-        <span v-else-if="scope.searching">No results for "{{ scope.search }}"</span>
-        <span v-else>Type to search</span>
+        <span v-if="scope.loading" v-text="t('searching', { search: scope.search })" />
+        <span v-else-if="scope.searching" v-text="t('empty', { search: scope.search })" />
+        <span v-else v-text="t('hint')" />
       </slot>
     </template>
 
@@ -164,6 +167,21 @@ const isRequired = computed(() => {
     </template>
   </VSelect>
 </template>
+
+<i18n lang="json">
+{
+  "en": {
+    "empty": "No results for “{search}”",
+    "hint": "Type to search",
+    "searching": "Searching for “{search}”"
+  },
+  "pt": {
+    "empty": "Nenhum resultado para “{search}”",
+    "hint": "Digite para buscar",
+    "searching": "Buscando “{search}”"
+  }
+}
+</i18n>
 
 <style lang="scss" scoped>
 .spinner {
