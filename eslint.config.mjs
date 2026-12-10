@@ -1,8 +1,6 @@
 // @ts-check
 import withNuxt from './.nuxt/eslint.config.mjs'
 
-const LOOSE_TEXT = 'Template text goes through v-text: <span v-text="..." />'
-
 export default withNuxt(
   {
     rules: {
@@ -12,10 +10,10 @@ export default withNuxt(
   {
     files: ['**/*.vue'],
     rules: {
-      'vue/no-restricted-syntax': ['error', // no text node in templates: mustaches nor loose words
-        { message: LOOSE_TEXT, selector: 'VElement > VExpressionContainer' },
-        { message: LOOSE_TEXT, selector: "VElement[name='template'] VText[value=/\\S/]" },
-      ],
+      'vue/no-restricted-syntax': ['error', { // plain text is fine; a {{ }} as text node is not
+        message: 'Interpolations go through v-text: <span v-text="..." />',
+        selector: 'VElement > VExpressionContainer',
+      }],
     },
   },
 )
