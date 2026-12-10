@@ -146,8 +146,8 @@ export default defineNuxtPlugin(async (nuxtApp) => {
         ? $config.merkaly.auth0.callbackUrl
         : location.origin.concat($config.merkaly.auth0.callbackUrl),
     },
-    cacheLocation: 'memory',
-    clientId: '15yd1Ag668M0mQVbmjA60NaCD53UDIRQ', // auth.merkaly.io SPA, the api checks this audience
+    cacheLocation: 'memory', // separate instance: the popup never replaces the app session
+    clientId: $config.merkaly.auth0.linkingClient ?? $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
     domain: $config.merkaly.auth0.domain,
   });
 
