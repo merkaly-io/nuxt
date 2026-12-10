@@ -153,9 +153,9 @@ const isRequired = computed(() => {
 
     <template #no-options="scope">
       <slot name="no-options" v-bind="scope">
-        <span v-if="scope.loading">Searching for "{{ scope.search }}"</span>
-        <span v-else-if="scope.searching">No results for "{{ scope.search }}"</span>
-        <span v-else>Type to search</span>
+        <span v-if="scope.loading" v-text="`Searching for &quot;${scope.search}&quot;`" />
+        <span v-else-if="scope.searching" v-text="`No results for &quot;${scope.search}&quot;`" />
+        <span v-else v-text="'Type to search'" />
       </slot>
     </template>
 
