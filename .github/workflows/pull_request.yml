@@ -1,6 +1,9 @@
 name: PullRequest & Push master
 
 on:
+  pull_request:
+    branches: [ master ]
+    types: [ opened, synchronize, reopened, closed ] # only dependabot and the cache cleanup
   pull_request_review:
     types: [ submitted ] # build only once the pull request is approved, never on each push
 
@@ -10,9 +13,10 @@ permissions:
 
 jobs:
   build:
-    if: github.event.review.state == 'approved' && github.event.pull_request.draft == false && github.event.pull_request.base.ref == 'master'
+    name: ${{ (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' && !github.event.pull_request.draft && github.event.pull_request.base.ref == 'master') && 'build' || 'build skipped' }} # a skipped run never takes the required build check
+    if: github.event_name == 'pull_request_review' && github.event.review.state == 'approved' && github.event.pull_request.draft == false && github.event.pull_request.base.ref == 'master'
     concurrency:
-      group: build-${{ github.event.pull_request.number }}-${{ github.event.review.state }} # state keeps skipped reviews from cancelling the approved build
+      group: build-${{ github.event.pull_request.number }}-${{ github.event_name }}-${{ github.event.review.state }} # skipped runs can never cancel an approved build
       cancel-in-progress: true # a newer approval cancels the build in progress
     runs-on: ubuntu-latest
 
@@ -23,3 +27,19 @@ jobs:
         continue-on-error: true
 
       - run: pnpm prepack
+
+  dependabot:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: merkaly-io/actions/dependabot@master # approves patch/minor; that approval triggers the build
+        with:
+          private-key: ${{ secrets.MERKALY_BOT_PRIVATE_KEY }}
+
+  cache:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: merkaly-io/actions/cache-cleanup@master # the PR merge ref caches are useless once closed
