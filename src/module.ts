@@ -51,6 +51,7 @@ export interface MerkalyModuleOptions {
     callbackUrl: string;
     client: string;
     domain: string;
+    linkingClient?: string; // account linking client; defaults to `client`, apps with a required organization pass one without organizations
     logoutUrl?: string;
     params?: Omit<ClientAuthorizationParams, 'redirect_uri'>;
     requiresAuth: boolean;
