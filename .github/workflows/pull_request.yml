@@ -1,9 +1,8 @@
 name: PullRequest & Push master
 
 on:
-  pull_request:
-    branches: [ master ]
-    types: [ opened, synchronize, reopened, closed ] # closed only runs the cache cleanup
+  pull_request_review:
+    types: [ submitted ] # build only once the pull request is approved, never on each push
 
 permissions:
   contents: write
@@ -11,7 +10,10 @@ permissions:
 
 jobs:
   build:
-    if: github.event.action != 'closed'
+    if: github.event.review.state == 'approved' && github.event.pull_request.draft == false && github.event.pull_request.base.ref == 'master'
+    concurrency:
+      group: build-${{ github.event.pull_request.number }}-${{ github.event.review.state }} # state keeps skipped reviews from cancelling the approved build
+      cancel-in-progress: true # a newer approval cancels the build in progress
     runs-on: ubuntu-latest
 
     steps:
@@ -21,15 +23,3 @@ jobs:
         continue-on-error: true
 
       - run: pnpm prepack
-
-      - uses: merkaly-io/actions/dependabot@master
-        with:
-          private-key: ${{ secrets.MERKALY_BOT_PRIVATE_KEY }}
-
-  cache:
-    if: github.event.action == 'closed'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - uses: merkaly-io/actions/cache-cleanup@master # the PR merge ref caches are useless once closed
