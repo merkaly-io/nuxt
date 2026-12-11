@@ -416,6 +416,7 @@ function configureVite(nuxt: Nuxt, options: MerkalyModuleOptions) {
         'posthog-js', // module dep; apps import it even without a key in dev (www)
         'reflect-metadata',
       ],
+      exclude: ['bootstrap-vue-next'], // pre-bundled, it took the app's @vueuse/core 15 (@vueuse/nuxt excludes it) instead of its own 14 and BAlert hid itself; the build was fine
     },
   });
 }
