@@ -395,7 +395,9 @@ $notify.confirm({
 Money in Merkaly is stored as **integer cents**. `MKFormatMoney`, `MKInputMoney`,
 `formatMoney()` and `useMoneyFormat()` divide by 100 and format with
 `Intl.NumberFormat(locale, { style: 'currency', currency })`, so `24969` with
-`BRL` + `pt-BR` renders `R$ 249,69`.
+`BRL` + `pt-BR` renders `R$ 249,69`. Zero is never signed: `-0` (or `-0.4`
+cents) renders `R$ 0,00`, not `-R$ 0,00` (`signDisplay: 'negative'`, also in
+`MKFormatNumber`).
 
 Currency and locale are resolved in this order:
 
