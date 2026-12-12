@@ -16,8 +16,7 @@ const emit = defineEmits({
   change: null
 });
 
-// Debounce search-as-you-type so consumers fetch once the user pauses, not per keystroke.
-const emitChange = useDebounceFn(() => emit('change'), props.debounce);
+const emitChange = useDebounceFn(() => emit('change'), props.debounce); // one fetch once the user pauses
 
 watch(search, () => emitChange());
 </script>

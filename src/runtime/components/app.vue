@@ -25,16 +25,12 @@ const defaults = computed(() => ({ BButton: { loadingText: t('loading') } })); /
 
 const keepAppDefaults = (app: object, module: object) => defu(app, module); // the app bootstrap.config wins
 
-// Apps that need a login or a tenant wait for auth + tenant; public apps (www) and pages already
-// resolved on the server (store) render right away, so their content and SEO reach the HTML
 const waitsForAuth = $config.merkaly.auth0.requiresAuth || $config.merkaly.auth0.requiresTenant;
-const blocking = computed(() => waitsForAuth && isLoading.value && !fromServer.value);
+const blocking = computed(() => waitsForAuth && isLoading.value && !fromServer.value); // public apps and SSR pages render right away (SEO)
 
-// Ejecutar middleware una sola vez cuando `isLoading` cambia
-watchOnce(isLoading, () => AuthMiddleware($route, $route));
+watchOnce(isLoading, () => AuthMiddleware($route, $route)); // guards the current route once auth settles
 
-// Breadcrumb navigation management
-const { defer, regenerate } = useNavigation();
+const { defer, regenerate } = useNavigation(); // breadcrumbs
 
 addRouteMiddleware('navigation', (to) => defer(to), { global: true });
 

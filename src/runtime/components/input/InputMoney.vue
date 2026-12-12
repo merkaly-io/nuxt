@@ -18,13 +18,10 @@ const attrs = useAttrs();
 const generatedId = useId();
 const inputId = computed(() => (attrs.id as string | undefined) ?? generatedId); // v-money3 defaults to a random id: SSR and client differ
 
-// `decimal`, `placeholder`, `prefix` and `thousands` default to the resolved
-// currency/locale (props > setMoneyDefaults() > merkaly.money > USD/en-US).
-// Passing them explicitly keeps the previous behaviour.
 const props = defineProps({
   /** ISO 4217 code (`BRL`). Falls back to the app default. */
   currency: { type: String, default: undefined },
-  decimal: { type: String, default: undefined },
+  decimal: { type: String, default: undefined }, // decimal, placeholder, prefix and thousands default to the resolved currency/locale
   /** BCP 47 locale (`pt-BR`). Falls back to the app default. */
   locale: { type: String, default: undefined },
   max: { type: Number, required: false, default: undefined },
