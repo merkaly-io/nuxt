@@ -344,12 +344,12 @@ export default defineNuxtConfig({
 | `/phog/static/*`, `/phog/array/*` | `https://us-assets.i.posthog.com` |
 | everything else (`/e/`, `/batch/`, `/s/`, `/i/v1/*`, `/flags/`, `/decide/`...) | `https://us.i.posthog.com` |
 
-- Path and query string are kept; `Host` is the upstream host (PostHog answers 401 otherwise).
+- Path and query string are kept and always resolve on the upstream above: a path like `//host` stays a PostHog path, never another host. `Host` is the upstream host (PostHog answers 401 otherwise).
 - Forwarded: `PostHog-*` headers, `Content-Type`, `Content-Encoding`, `User-Agent`, `Accept`, and `Authorization` only when it is a PostHog token (`Bearer phc_`, `phs_` or `phx_`).
 - `X-Forwarded-For` gets the client IP appended, so PostHog geolocates the visitor and not the server.
 - **Cookies are never forwarded**, and PostHog `Set-Cookie` headers never reach the app domain.
 - The request body is streamed, up to **64 MB** (session recordings); larger bodies get `413`.
-- The response is streamed back with its status and cache headers.
+- The response is streamed back with its status and cache headers, plus `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`, so nothing served from `/phog` runs as a page of the app.
 
 The path is `/phog` because ad blockers drop requests to paths such as
 `/posthog`, `/analytics`, `/tracking` or `/telemetry`; a first-party, neutral

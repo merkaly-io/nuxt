@@ -13,8 +13,11 @@ const RESPONSE_HEADERS = ['cache-control', 'content-type', 'etag', 'expires', 'l
 function resolveTarget(event: H3Event) {
   const path = event.path.slice(PROXY_PREFIX.length) || '/'; // keeps the query string
   const origin = ASSETS_PATH_PATTERN.test(path) ? ASSETS_ORIGIN : INGEST_ORIGIN;
+  const target = new URL(origin + path); // concatenated: `//host` stays a path of PostHog
 
-  return new URL(path, origin);
+  if (target.origin !== origin) throw createError({ statusCode: 400, statusMessage: 'Invalid PostHog path' });
+
+  return target;
 }
 
 function buildHeaders(event: H3Event, target: URL) {
@@ -83,6 +86,7 @@ export default defineEventHandler((event) => {
       setResponseHeaders(event, Object.fromEntries(RESPONSE_HEADERS
         .filter(name => response.headers.has(name))
         .map(name => [name, response.headers.get(name)!]))); // no set-cookie, no content-encoding (fetch already decoded it)
+      setResponseHeaders(event, { 'content-security-policy': 'sandbox', 'x-content-type-options': 'nosniff' }); // never a document of the app origin
 
       return response.body ? sendStream(event, response.body) : send(event, '');
     });
