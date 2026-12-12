@@ -1,4 +1,4 @@
-import { defineEventHandler, getRequestURL, proxyRequest } from 'h3';
+import { createError, defineEventHandler, getRequestURL, proxyRequest } from 'h3';
 import type { IncomingHttpHeaders } from 'node:http';
 import { useRuntimeConfig } from '#imports';
 import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
@@ -59,5 +59,9 @@ export default defineEventHandler((event) => {
 
   allowLocalCertificates($config.merkaly.api.url);
 
-  return proxyRequest(event, new URL(path, targetOrigin).toString());
+  const target = new URL(targetOrigin.origin + path); // concatenated: `//host` stays a path of the api
+
+  if (target.origin !== targetOrigin.origin) throw createError({ statusCode: 400, statusMessage: 'Invalid api path' });
+
+  return proxyRequest(event, target.toString(), { fetchOptions: { redirect: 'manual' } }); // the browser follows redirects, never the server
 });
