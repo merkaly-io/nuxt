@@ -44,6 +44,7 @@ function toFormatter(options: FormatMoneyOptions) {
     currency: currency.toUpperCase(),
     maximumFractionDigits: options.maximumFractionDigits,
     notation: options.notation,
+    signDisplay: 'negative', // -0 and amounts that round to zero never get a minus
     style: options.mode ?? 'currency',
   });
 

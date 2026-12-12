@@ -25,6 +25,7 @@ const number = computed(() =>
     currency: props.currency,
     maximumFractionDigits: props.maxFractionDigits,
     notation: 'compact',
+    signDisplay: 'negative', // -0 and values that round to zero never get a minus
     style: props.type,
   }).format(counter.value),
 );
