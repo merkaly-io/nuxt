@@ -130,7 +130,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       redirect_uri: toAbsoluteUrl($config.merkaly.auth0.callbackUrl),
     },
     cacheLocation: 'memory', // separate instance: the popup never replaces the app session
-    clientId: $config.merkaly.auth0.linkingClient ?? $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
+    clientId: $config.merkaly.auth0.linkingClient || $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
     domain: $config.merkaly.auth0.domain,
   });
 

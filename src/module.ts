@@ -101,6 +101,7 @@ const defaultOptions: MerkalyModuleOptions = {
     callbackUrl: '/auth',
     client: '',
     domain: '',
+    linkingClient: '', // empty: the linking popup uses `client`
     logoutUrl: '/',
     params: {},
     requiresAuth: false,
