@@ -1,10 +1,8 @@
 import { defineEventHandler, getRequestURL, proxyRequest } from 'h3';
 import type { IncomingHttpHeaders } from 'node:http';
 import { useRuntimeConfig } from '#imports';
+import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
 
-const GLOBAL_API_HEADER = 'x-merkaly-global';
-const TENANT_HOST_HEADER = 'x-merkaly-host';
-const CLIENT_HEADER = 'x-merkaly-client';
 const API_PREFIX_PATTERN = /^\/api\/?/;
 const API_ROUTE_PATTERN = /^\/api(?:\/|$)/;
 const EDGE_SLASH_PATTERN = /^\/|\/$/g;
@@ -64,9 +62,7 @@ export default defineEventHandler((event) => {
   // headers before forwarding to the API
   stripEdgeHeaders(event.node.req.headers);
 
-  if (import.meta.dev && targetOrigin.hostname.endsWith('.test')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-  }
+  allowLocalCertificates($config.merkaly.api.url);
 
   return proxyRequest(event, new URL(path, targetOrigin).toString());
 });
