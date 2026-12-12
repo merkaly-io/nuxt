@@ -3,7 +3,7 @@ import { Auth0Client, createAuth0Client } from '@auth0/auth0-spa-js';
 import { defineNuxtPlugin, useRuntimeConfig, useNuxtApp } from '#imports';
 import { navigateTo } from '#app';
 import { defu } from 'defu';
-import type { Ref } from 'vue';
+import type { Ref } from '#imports';
 import { useAuth } from '../composables/useAuth';
 import { getCallbackPath, toAbsoluteUrl, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';

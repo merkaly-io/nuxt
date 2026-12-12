@@ -1,4 +1,4 @@
-import { reactive, computed, ref } from 'vue';
+import { reactive, computed, ref } from '#imports';
 import type { ValidationError } from 'class-validator';
 import { validate as classValidate, getMetadataStorage } from 'class-validator';
 

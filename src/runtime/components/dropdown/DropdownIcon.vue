@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { BaseButtonVariant, BaseSize } from 'bootstrap-vue-next';
-import type { PropType } from 'vue';
-import { computed, useSlots } from 'vue';
+import type { PropType } from '#imports';
+import { computed, useSlots } from '#imports';
 import FormatIcon from '../format/FormatIcon.vue';
 
 const props = defineProps({

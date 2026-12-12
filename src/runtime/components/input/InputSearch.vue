@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { watch } from 'vue';
+import { watch } from '#imports';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import FormatIcon from '../format/FormatIcon.vue';

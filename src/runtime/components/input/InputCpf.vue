@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from '#imports';
 import { formatCpf, isValidCpf } from '@brazilian-utils/brazilian-utils';
-import type { PropType } from 'vue';
+import type { PropType } from '#imports';
 import { toDigits } from '../../internal/digits';
 
 const LENGTH = 11;

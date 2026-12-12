@@ -1,6 +1,5 @@
 import type { User } from '@auth0/auth0-spa-js';
-import { computed } from 'vue';
-import { useNuxtApp, useState } from '#imports';
+import { computed, useNuxtApp, useState } from '#imports';
 import { useLoginTarget } from '../internal/loginTarget';
 import { useBootstrapStage } from '../internal/state';
 

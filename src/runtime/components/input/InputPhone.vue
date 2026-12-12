@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from '#imports';
 import { formatPhone, isValidLandlinePhone, isValidMobilePhone } from '@brazilian-utils/brazilian-utils';
-import type { PropType } from 'vue';
+import type { PropType } from '#imports';
 import { toDigits } from '../../internal/digits';
 
 const LENGTH = 11; // DDD + mobile; a landline has 10

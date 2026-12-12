@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useDropZone, useFileDialog } from '@vueuse/core';
 import { filesize } from 'filesize';
-import { computed, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from '#imports';
 import { useI18n } from 'vue-i18n';
 
 export interface InputDropzoneRejection {

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ColorVariant, AlignmentVertical, AlignmentHorizontal } from 'bootstrap-vue-next';
-import type { PropType } from 'vue';
-import { computed } from 'vue';
+import type { PropType } from '#imports';
+import { computed } from '#imports';
 
 const props = defineProps({
   alignH: { type: String as PropType<AlignmentHorizontal>, default: () => 'start' },

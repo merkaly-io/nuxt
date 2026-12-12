@@ -1,4 +1,4 @@
-import type { Ref } from 'vue';
+import type { Ref } from '#imports';
 import { getCurrentInstance, onServerPrefetch, reactive, ref, useNuxtApp, useState } from '#imports';
 import type { ApiOptions } from '../plugins/api.global';
 

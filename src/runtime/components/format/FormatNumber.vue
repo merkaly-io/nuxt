@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, toRef } from '#imports';
-import type { PropType } from 'vue';
+import type { PropType } from '#imports';
 import { useCounterUp } from '../../composables/useCounterUp';
 import { getAppLocale } from '../../internal/appLocale';
 

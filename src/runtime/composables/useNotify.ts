@@ -1,6 +1,7 @@
 import { push } from 'notivue';
-import { ref } from 'vue';
-import { type BvTriggerableEvent, useModal } from 'bootstrap-vue-next';
+import { ref } from '#imports';
+import type { BvTriggerableEvent } from 'bootstrap-vue-next';
+import { useModal } from 'bootstrap-vue-next';
 
 export interface NotifyOptions {
   title?: string;

@@ -1,6 +1,6 @@
 <script generic="T extends Record<string, any>" lang="ts" setup>
-import type { PropType } from 'vue';
-import { computed, onBeforeMount } from 'vue';
+import type { PropType } from '#imports';
+import { computed, onBeforeMount } from '#imports';
 import type { Size } from 'bootstrap-vue-next';
 import { useDebounceFn } from '@vueuse/core';
 import type { OptionConsumer, VueSelectProps } from 'vue-select';

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { PropType } from 'vue';
-import { computed, onBeforeMount, ref } from 'vue';
+import type { PropType } from '#imports';
+import { computed, onBeforeMount, ref } from '#imports';
 import { useI18n } from 'vue-i18n';
 import FormatIcon from '../format/FormatIcon.vue';
 
