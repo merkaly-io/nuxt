@@ -1,10 +1,8 @@
 import { defineEventHandler, getRequestURL, proxyRequest } from 'h3';
 import type { IncomingHttpHeaders } from 'node:http';
 import { useRuntimeConfig } from '#imports';
+import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
 
-const GLOBAL_API_HEADER = 'x-merkaly-global';
-const TENANT_HOST_HEADER = 'x-merkaly-host';
-const CLIENT_HEADER = 'x-merkaly-client';
 const API_PREFIX_PATTERN = /^\/api\/?/;
 const API_ROUTE_PATTERN = /^\/api(?:\/|$)/;
 const EDGE_SLASH_PATTERN = /^\/|\/$/g;
@@ -51,22 +49,15 @@ export default defineEventHandler((event) => {
     : $config.merkaly.api.prefix;
 
   const path = resolveProxyPath(prefix, url.pathname, url.search);
-  // x-forwarded-host is overwritten by edge proxies (e.g. Railway), so the
-  // tenant host travels in a custom header the edge leaves untouched
-  event.node.req.headers['x-forwarded-host'] = url.host;
+  event.node.req.headers['x-forwarded-host'] = url.host; // the edge (Railway) overwrites it: TENANT_HOST_HEADER carries the host
   event.node.req.headers[TENANT_HOST_HEADER] = url.host;
 
   if ($config.merkaly.auth0.client) event.node.req.headers[CLIENT_HEADER] = $config.merkaly.auth0.client; // the app's Auth0 client id, set here so the browser value never counts
   else Reflect.deleteProperty(event.node.req.headers, CLIENT_HEADER);
 
-  // Cloudflare rejects requests to a proxied origin that already carry its
-  // own headers (cf-connecting-ip -> Error 1000), so drop the inbound edge
-  // headers before forwarding to the API
-  stripEdgeHeaders(event.node.req.headers);
+  stripEdgeHeaders(event.node.req.headers); // Cloudflare answers Error 1000 to inbound cf-* headers
 
-  if (import.meta.dev && targetOrigin.hostname.endsWith('.test')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-  }
+  allowLocalCertificates($config.merkaly.api.url);
 
   return proxyRequest(event, new URL(path, targetOrigin).toString());
 });

@@ -1,13 +1,12 @@
-import { defineNuxtRouteMiddleware, navigateTo, useRuntimeConfig, useState } from '#app';
+import { defineNuxtRouteMiddleware, navigateTo, useRuntimeConfig } from '#app';
 import { useAuth } from '../composables/useAuth';
+import { getCallbackPath, useAuthStarting } from '../internal/authUrls';
 
 export default defineNuxtRouteMiddleware((to) => {
   const { isLoading, isAuthenticated } = useAuth();
-  const isStarting = useState('auth:starting', () => false);
+  const isStarting = useAuthStarting();
   const { public: $config } = useRuntimeConfig();
-  const callbackPath = URL.canParse($config.merkaly.auth0.callbackUrl)
-    ? new URL($config.merkaly.auth0.callbackUrl).pathname
-    : $config.merkaly.auth0.callbackUrl;
+  const callbackPath = getCallbackPath($config.merkaly.auth0.callbackUrl);
 
   if (isLoading.value && !isStarting.value) return; // identity still loading; once known (tenant pending) routes are guarded
 

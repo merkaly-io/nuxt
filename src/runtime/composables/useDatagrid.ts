@@ -1,6 +1,7 @@
-import { computed, isRef, reactive, toRef, toValue } from 'vue';
-import { type Pagination, usePagination } from './usePagination';
-import type { MaybeRefOrGetter } from 'vue';
+import { computed, isRef, reactive, toRef, toValue } from '#imports';
+import type { Pagination } from './usePagination';
+import { usePagination } from './usePagination';
+import type { MaybeRefOrGetter } from '#imports';
 
 export interface ColumnDefinition<C = unknown> {
   class?: string;

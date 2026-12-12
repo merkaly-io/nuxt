@@ -1,7 +1,7 @@
 import { watchImmediate } from '@vueuse/core';
 import gsap from 'gsap';
-import type { MaybeRefOrGetter } from 'vue';
-import { computed, onBeforeUnmount, reactive, toValue } from 'vue';
+import type { MaybeRefOrGetter } from '#imports';
+import { computed, onBeforeUnmount, reactive, toValue } from '#imports';
 
 type UseCounterUpOptions = {
   duration?: number;

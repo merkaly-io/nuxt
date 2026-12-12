@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { watch } from 'vue';
-import { useDebounceFn } from '@vueuse/core';
+import { watchDebounced } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import FormatIcon from '../format/FormatIcon.vue';
 
@@ -16,9 +15,7 @@ const emit = defineEmits({
   change: null
 });
 
-const emitChange = useDebounceFn(() => emit('change'), props.debounce); // one fetch once the user pauses
-
-watch(search, () => emitChange());
+watchDebounced(search, () => emit('change'), { debounce: props.debounce }); // one fetch once the user pauses
 </script>
 
 <template>

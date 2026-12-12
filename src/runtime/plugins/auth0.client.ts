@@ -1,10 +1,11 @@
 import type { GenericError, User, RedirectConnectAccountOptions } from '@auth0/auth0-spa-js';
 import { Auth0Client, createAuth0Client } from '@auth0/auth0-spa-js';
-import { defineNuxtPlugin, useRuntimeConfig, useNuxtApp, useState } from '#imports';
+import { defineNuxtPlugin, useRuntimeConfig, useNuxtApp } from '#imports';
 import { navigateTo } from '#app';
 import { defu } from 'defu';
-import type { Ref } from 'vue';
+import type { Ref } from '#imports';
 import { useAuth } from '../composables/useAuth';
+import { getCallbackPath, toAbsoluteUrl, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';
 import { useLoginTarget } from '../internal/loginTarget';
 
@@ -15,9 +16,7 @@ const NO_SESSION_ERRORS = ['consent_required', 'interaction_required', 'invalid_
 export default defineNuxtPlugin(async (nuxtApp) => {
   const { callHook, hook } = nuxtApp;
   const { public: $config } = useRuntimeConfig();
-  const callbackPath = URL.canParse($config.merkaly.auth0.callbackUrl)
-    ? new URL($config.merkaly.auth0.callbackUrl).pathname
-    : $config.merkaly.auth0.callbackUrl;
+  const callbackPath = getCallbackPath($config.merkaly.auth0.callbackUrl);
 
   const auth0 = await createAuth0Client({
     cacheLocation: 'localstorage',
@@ -28,7 +27,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   const { claims, error, expire, isLoading, token, fail } = useAuth();
   const loginTarget = useLoginTarget();
-  const isStarting = useState('auth:starting', () => false); // the session hooks (tenant + auth) are running
+  const isStarting = useAuthStarting();
 
   const self0 = Object.assign(Object.create(Object.getPrototypeOf(auth0)), auth0); // original methods, before the overrides below
 
@@ -112,9 +111,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       authorizationParams: {
         audience: $config.merkaly.auth0.audience,
         ui_locales: resolveUiLocales(),
-        redirect_uri: URL.canParse($config.merkaly.auth0.callbackUrl)
-          ? $config.merkaly.auth0.callbackUrl
-          : location.origin.concat($config.merkaly.auth0.callbackUrl),
+        redirect_uri: toAbsoluteUrl($config.merkaly.auth0.callbackUrl),
         scope: 'openid profile email offline_access', // offline_access: refresh tokens for the API
       },
     }));
@@ -122,9 +119,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   auth0.logout = () => self0.logout({
     logoutParams: {
-      returnTo: URL.canParse($config.merkaly.auth0.logoutUrl)
-        ? $config.merkaly.auth0.logoutUrl
-        : location.origin.concat($config.merkaly.auth0.logoutUrl),
+      returnTo: toAbsoluteUrl($config.merkaly.auth0.logoutUrl),
     },
   });
 
@@ -132,12 +127,10 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   const getLinkingClient = () => linkingClient ??= new Auth0Client({
     authorizationParams: {
-      redirect_uri: URL.canParse($config.merkaly.auth0.callbackUrl)
-        ? $config.merkaly.auth0.callbackUrl
-        : location.origin.concat($config.merkaly.auth0.callbackUrl),
+      redirect_uri: toAbsoluteUrl($config.merkaly.auth0.callbackUrl),
     },
     cacheLocation: 'memory', // separate instance: the popup never replaces the app session
-    clientId: $config.merkaly.auth0.linkingClient ?? $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
+    clientId: $config.merkaly.auth0.linkingClient || $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
     domain: $config.merkaly.auth0.domain,
   });
 

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from '#imports';
-import type { PropType } from 'vue';
+import type { PropType } from '#imports';
 import { getAppLocale } from '../../internal/appLocale';
 
 const props = defineProps({

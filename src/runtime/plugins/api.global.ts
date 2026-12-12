@@ -2,9 +2,8 @@ import { defineNuxtPlugin, useNuxtApp, useRequestURL, useRuntimeConfig } from '#
 import type { Ref } from '#imports';
 import { useAuth, useOrganization } from '#imports';
 import type { FetchOptions, FetchResponse } from 'ofetch';
+import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../internal/headers';
 
-const GLOBAL_API_HEADER = 'x-merkaly-global';
-const CLIENT_HEADER = 'x-merkaly-client'; // the app's Auth0 client id, checked by the api against the token azp
 
 type OnBeforeSendArgs = { query: FetchOptions['query'], body: FetchOptions['body'], headers: FetchOptions['headers'] }
 type OnResponseArgs = { response: FetchResponse<unknown>, request: RequestInfo }
@@ -83,9 +82,7 @@ export default defineNuxtPlugin(({ provide }) => {
 
   const { public: $config } = useRuntimeConfig();
 
-  if (import.meta.server && import.meta.dev && new URL($config.merkaly.api.url).hostname.endsWith('.test')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // local mkcert certificates of *.test APIs, as the proxy
-  }
+  if (import.meta.server) allowLocalCertificates($config.merkaly.api.url);
 
   const nuxtApp = useNuxtApp();
   const renewed = new WeakSet<ApiOptions>(); // repeated calls, a second 401 is not renewed again
@@ -120,7 +117,7 @@ export default defineNuxtPlugin(({ provide }) => {
     authorization: options.token ? `Bearer ${options.token}` : '',
     identity: options.tenant,
     [GLOBAL_API_HEADER]: options.global ? 'true' : '',
-    ...(requestHost ? { 'x-merkaly-host': requestHost } : {}), // tenant host, as the proxy sends it
+    ...(requestHost ? { [TENANT_HOST_HEADER]: requestHost } : {}), // tenant host, as the proxy sends it
     ...($config.merkaly.auth0.client ? { [CLIENT_HEADER]: $config.merkaly.auth0.client } : {}),
     ...options.headers as Record<string, string> | undefined, // plain objects, as every caller passes them
   }) as Record<string, string>;
