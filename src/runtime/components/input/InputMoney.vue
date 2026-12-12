@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, useAttrs, useId } from '#imports';
-import type { PropType } from 'vue';
+import type { PropType } from '#imports';
 import { Money3Component } from 'v-money3';
 import { useMoneyFormat } from '../../composables/useMoneyFormat';
 import { isCurrencyCode } from '../../utils/formatMoney';

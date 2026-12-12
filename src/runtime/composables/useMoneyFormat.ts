@@ -1,12 +1,6 @@
-import { computed } from 'vue';
-import { useRuntimeConfig, useState } from '#imports';
-import {
-  DEFAULT_MONEY_CURRENCY,
-  DEFAULT_MONEY_LOCALE,
-  formatMoney,
-  formatMoneyParts,
-  type FormatMoneyOptions,
-} from '../utils/formatMoney';
+import { computed, useRuntimeConfig, useState } from '#imports';
+import type { FormatMoneyOptions } from '../utils/formatMoney';
+import { DEFAULT_MONEY_CURRENCY, DEFAULT_MONEY_LOCALE, formatMoney, formatMoneyParts } from '../utils/formatMoney';
 
 export interface MoneyDefaults {
   /** ISO 4217 code, e.g. `BRL`. */

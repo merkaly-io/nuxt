@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { PropType } from 'vue';
-import { computed } from 'vue';
+import type { PropType } from '#imports';
+import { computed } from '#imports';
 import { useMoneyFormat } from '../../composables/useMoneyFormat';
 
 const props = defineProps({

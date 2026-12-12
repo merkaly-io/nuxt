@@ -1,6 +1,6 @@
 <script generic="G" lang="ts" setup>
 import { sentenceCase } from 'change-case';
-import { computed, getCurrentInstance, useSlots } from 'vue';
+import { computed, getCurrentInstance, useSlots } from '#imports';
 import { useI18n } from 'vue-i18n';
 import DropdownIcon from '../dropdown/DropdownIcon.vue';
 import FormatIcon from '../format/FormatIcon.vue';

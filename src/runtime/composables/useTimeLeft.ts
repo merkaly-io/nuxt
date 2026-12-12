@@ -1,6 +1,6 @@
 import { useIntervalFn, useNow } from '@vueuse/core';
-import type { MaybeRefOrGetter } from 'vue';
-import { computed, toValue } from 'vue';
+import type { MaybeRefOrGetter } from '#imports';
+import { computed, toValue } from '#imports';
 import { formatTimeLeft } from '../utils/formatTimeLeft';
 
 // Countdown to a date, ticking every second: seconds left (0 once passed) and the text ("4h 2min"); undefined without a date

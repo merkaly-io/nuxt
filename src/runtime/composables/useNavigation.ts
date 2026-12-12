@@ -1,5 +1,4 @@
-import { computed } from 'vue';
-import { useState } from '#imports';
+import { computed, useState } from '#imports';
 
 interface NavigationItem {
   disabled?: boolean;

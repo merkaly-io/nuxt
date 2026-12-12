@@ -3,7 +3,7 @@ import { Auth0Client, createAuth0Client } from '@auth0/auth0-spa-js';
 import { defineNuxtPlugin, useRuntimeConfig, useNuxtApp } from '#imports';
 import { navigateTo } from '#app';
 import { defu } from 'defu';
-import type { Ref } from 'vue';
+import type { Ref } from '#imports';
 import { useAuth } from '../composables/useAuth';
 import { getCallbackPath, toAbsoluteUrl, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';
@@ -130,7 +130,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       redirect_uri: toAbsoluteUrl($config.merkaly.auth0.callbackUrl),
     },
     cacheLocation: 'memory', // separate instance: the popup never replaces the app session
-    clientId: $config.merkaly.auth0.linkingClient ?? $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
+    clientId: $config.merkaly.auth0.linkingClient || $config.merkaly.auth0.client, // own client; apps with a required organization pass one without organizations
     domain: $config.merkaly.auth0.domain,
   });
 

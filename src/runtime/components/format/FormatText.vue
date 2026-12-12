@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { PropType } from 'vue';
-import { computed, useSlots } from 'vue';
+import type { PropType } from '#imports';
+import { computed, useSlots } from '#imports';
 
 const props = defineProps({
   fallback: { type: String, required: false, default: () => undefined },

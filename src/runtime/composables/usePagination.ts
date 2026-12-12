@@ -1,5 +1,5 @@
 import { useOffsetPagination } from '@vueuse/core';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from '#imports';
 
 export interface PaginationMeta {
   pagination?: { nextPage?: number | null; totalItems?: number };

@@ -1,4 +1,4 @@
-import type { Ref } from 'vue';
+import type { Ref } from '#imports';
 import { tryUseNuxtApp, useState } from '#imports';
 import type { MoneyDefaults } from '../composables/useMoneyFormat';
 
