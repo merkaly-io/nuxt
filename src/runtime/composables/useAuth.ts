@@ -38,27 +38,21 @@ export const useAuth = () => {
 
   const logout = () => nuxtApp.$auth0.logout();
 
-  // Drops the dead token and asks for a new login (never a logout), one modal however many calls fail
-  const expire = () => {
+  const expire = () => { // drops the dead token and asks for a new login (never a logout), one modal however many calls fail
     token.value = null;
     isExpired.value = true;
   };
 
-  // Logs in again and comes back to the current page
   const relogin = () => nuxtApp.$auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
 
-  // New login without an organization: Auth0 asks which one (post-login prompt), e.g. the current one no longer exists
-  const switchOrganization = () => nuxtApp.$auth0.loginWithRedirect({ appState: { target: '/' } });
+  const switchOrganization = () => nuxtApp.$auth0.loginWithRedirect({ appState: { target: '/' } }); // without an organization: Auth0 asks which one
 
-  // Opens the Auth0 signup screen; after the callback the app lands on `redirectTo`
   const signup = ({ redirectTo = '/' }: { redirectTo?: string } = {}) => nuxtApp.$auth0.loginWithRedirect({
     appState: { target: redirectTo },
     authorizationParams: { screen_hint: 'signup' },
   });
 
-  // Re-runs the auth bootstrap (token, tenant/auth hooks, then the stages still pending) registered by the auth0 plugin
-  // Back to the loading state while it runs, so the app never renders without a tenant
-  const retry = async () => {
+  const retry = async () => { // re-runs the auth bootstrap in the loading state: never renders without a tenant
     if (error.value?.stage === 'callback') { // the login state is gone: start a new one, to where the failed one was going
       return nuxtApp.$auth0.loginWithRedirect({ appState: { target: useLoginTarget().value || '/' } });
     }
@@ -71,9 +65,7 @@ export const useAuth = () => {
     });
   };
 
-  // Records an auth bootstrap failure instead of logging the user out: MKApp renders
-  // the error slot and each app decides what to do next in `merkaly:auth:error`
-  const fail = async (reason: AuthError) => {
+  const fail = async (reason: AuthError) => { // never a logout: MKApp renders the error slot, each app reacts in merkaly:auth:error
     error.value = reason;
 
     console.error(`[Auth] ${reason.stage} failed`, reason);

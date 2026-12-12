@@ -1,7 +1,7 @@
 import { defineNuxtPlugin } from '#app';
 import { setUser } from '@sentry/nuxt';
 
-export default defineNuxtPlugin(async ({ hook }) => {
+export default defineNuxtPlugin(({ hook }) => {
   hook('merkaly:auth', (user) => setUser(user ? {
     id: user.sub,
     email: user.email,

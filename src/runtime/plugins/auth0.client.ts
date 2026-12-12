@@ -10,8 +10,7 @@ import { useLoginTarget } from '../internal/loginTarget';
 
 type AppI18n = { localeProperties: Ref<{ code?: string; language?: string }> }; // @nuxtjs/i18n, optional per app
 
-// Auth0 errors meaning "there is no session", not "something broke"
-const NO_SESSION_ERRORS = ['consent_required', 'interaction_required', 'invalid_grant', 'login_required', 'missing_refresh_token'];
+const NO_SESSION_ERRORS = ['consent_required', 'interaction_required', 'invalid_grant', 'login_required', 'missing_refresh_token']; // no session, not a failure
 
 export default defineNuxtPlugin(async (nuxtApp) => {
   const { callHook, hook } = nuxtApp;
@@ -29,11 +28,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   const { claims, error, expire, isLoading, token, fail } = useAuth();
   const loginTarget = useLoginTarget();
-  // Internal: true while the bootstrap session (tenant + auth hooks) is running
-  const isStarting = useState('auth:starting', () => false);
+  const isStarting = useState('auth:starting', () => false); // the session hooks (tenant + auth) are running
 
-  // clone while keeping prototype & methods
-  const self0 = Object.assign(Object.create(Object.getPrototypeOf(auth0)), auth0);
+  const self0 = Object.assign(Object.create(Object.getPrototypeOf(auth0)), auth0); // original methods, before the overrides below
 
   let tokenError: GenericError | undefined;
 
@@ -66,16 +63,12 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     })
     .then(() => runBootstrap(nuxtApp)); // stops on an earlier failure
 
-  // A known user without a token is a real failure; a missing Auth0 session is not
-  // (anonymous visitors and the auth middleware already handle that case)
   const startSession = async () => {
     if (claims.value && !token.value && tokenError && !NO_SESSION_ERRORS.includes(tokenError.error)) {
-      return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' });
+      return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
     }
 
-    // A cached user whose session is gone (e.g. missing refresh token) is logged out: drop the
-    // stale cache so protected pages send to login instead of calling the API without a token
-    if (claims.value && !token.value && tokenError) {
+    if (claims.value && !token.value && tokenError) { // cached user without a session: drop the stale cache
       claims.value = undefined;
       await self0.logout({ openUrl: false });
 
@@ -93,7 +86,6 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   hook('merkaly:auth:retry', () => resolveIdentity().then(startSession));
 
-  // ---------- Callback ----------
   auth0.handleRedirectCallback = () => self0.handleRedirectCallback()
     .then(async (result: RedirectConnectAccountOptions) => {
       const { appState } = result;
@@ -113,7 +105,6 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     return [...new Set([language, code].filter(Boolean))].join(' ') || undefined; // no i18n: tenant default
   };
 
-  // ---------- Login ----------
   auth0.loginWithRedirect = (options = {}) => {
     loginTarget.value = (options.appState as { target?: string } | undefined)?.target ?? null; // kept for retrying a failed callback (e.g. invalid state)
 
@@ -124,7 +115,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
         redirect_uri: URL.canParse($config.merkaly.auth0.callbackUrl)
           ? $config.merkaly.auth0.callbackUrl
           : location.origin.concat($config.merkaly.auth0.callbackUrl),
-        scope: 'openid profile email offline_access', // necesario aquí para API
+        scope: 'openid profile email offline_access', // offline_access: refresh tokens for the API
       },
     }));
   };
@@ -137,7 +128,6 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     },
   });
 
-  // ---------- Account Linking ----------
   let linkingClient: Auth0Client | undefined; // created on first use, no checkSession on page load
 
   const getLinkingClient = () => linkingClient ??= new Auth0Client({
@@ -151,7 +141,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     domain: $config.merkaly.auth0.domain,
   });
 
-  // @ts-expect-error Creating a lnkWthCntn fn
+  // @ts-expect-error linkWithConnection is ours, typed in MerkalyAuth0Client
   auth0.linkWithConnection = async (connection: string) => {
     const client = getLinkingClient(); // sync until the popup opens, avoids popup blockers
 
@@ -178,11 +168,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     return linked;
   };
 
-  // ---------- Bootstrap ----------
   const isAuthCallback = window.location.pathname === callbackPath;
 
-  // The callback page must render to run `handleRedirectCallback`, so it is never gated
-  if (isAuthCallback) {
+  if (isAuthCallback) { // must render to run handleRedirectCallback: never gated
     isLoading.value = false;
 
     return { provide: { auth0 } };
@@ -190,9 +178,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   await resolveIdentity();
 
-  // Identity is known: the auth middleware may run from here on (see middleware/auth.ts),
-  // but the app stays in the loading state until the tenant context exists
-  isStarting.value = true;
+  isStarting.value = true; // identity known: the middleware guards routes, the app keeps loading until the tenant
 
   hook('app:created', () => Promise.resolve().then(startSession).finally(() => { // always leave the loading state: failures are rendered by the error slot
     isStarting.value = false;

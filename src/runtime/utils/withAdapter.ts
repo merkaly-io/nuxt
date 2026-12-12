@@ -22,21 +22,17 @@ export const withAdapter = <T extends AdapterOptions>(
   args?: AdapterCallback<T>,
 ): UseApiReturn<T['data'], T['meta'], T['params']> => {
   return useApi<T['data'], T['meta'], T['params']>((executionParams) => {
-    // Get config from args callback with execution params
     const config = args?.(executionParams) || {};
     const { params: initialParams = {}, ...hooks } = config;
 
     const mergedParams = { ...initialParams, ...executionParams } as T['params']; // shallow: an execute key replaces the initial one whole (arrays and objects too), an explicit undefined clears it
 
-    // Call adapter callback with merged params
     const adapterResult = callback(mergedParams);
 
-    // Ensure body is a plain object for ofetch serialization
-    if (adapterResult.body && typeof adapterResult.body === 'object' && !(adapterResult.body instanceof FormData)) {
+    if (adapterResult.body && typeof adapterResult.body === 'object' && !(adapterResult.body instanceof FormData)) { // a plain object for ofetch
       adapterResult.body = { ...adapterResult.body };
     }
 
-    // Merge hooks with adapter result (hooks take priority for onSuccess, onError, etc.)
-    return defu(hooks, adapterResult) as ComposableOptions<T['data'], T['meta']>;
+    return defu(hooks, adapterResult) as ComposableOptions<T['data'], T['meta']>; // the caller hooks win
   });
 };

@@ -44,11 +44,7 @@ function applyErrors(result: ValidationError[], errors: Record<string, string>, 
     const message = failures.get(key) ?? '';
     const isValid = !failures.has(key);
 
-    // Write only on real changes: resetting and re-applying the same values
-    // marks the attrs computed dirty on every validate(), re-rendering every
-    // bound input mid-typing — BFormInput then re-syncs its DOM value from
-    // the trimmed model and drops the trailing space the user just typed.
-    if (errors[key] !== message) errors[key] = message;
+    if (errors[key] !== message) errors[key] = message; // real changes only: a re-render mid-typing drops a trailing space
     if (state[key] !== isValid) state[key] = isValid;
   }
 }

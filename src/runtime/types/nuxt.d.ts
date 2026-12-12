@@ -16,7 +16,6 @@ declare module '#app' {
   interface NuxtApp {
     $auth0: MerkalyAuth0Client;
     $api: MerkalyApi;
-    $gmap: never;
   }
 
   interface RuntimeNuxtHooks {
@@ -31,7 +30,6 @@ declare module 'vue' {
   interface ComponentCustomProperties {
     $auth0: MerkalyAuth0Client;
     $api: MerkalyApi;
-    $gmap: never;
   }
 }
 

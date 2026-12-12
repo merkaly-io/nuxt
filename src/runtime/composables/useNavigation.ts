@@ -14,7 +14,6 @@ export function useNavigation(page?: NavigationItemOrGetter) {
   const list = useState<NavigationItemOrGetter[]>('breadcrumbs', () => []);
   const pendingRoute = useState<string | null>('breadcrumbs:pending', () => null);
 
-  /* ----------------------------- helpers ----------------------------- */
 
   const resolveItem = (item: NavigationItemOrGetter): NavigationItem =>
     typeof item === 'function' ? item() : item;
@@ -24,7 +23,6 @@ export function useNavigation(page?: NavigationItemOrGetter) {
 
   const isVisibleItem = (item: NavigationItem) => item.text != null && !item.loading;
 
-  /* ---------------------------- computed ----------------------------- */
 
   const resolved = computed<NavigationItem[]>(() => {
     let uri = '';
@@ -47,7 +45,6 @@ export function useNavigation(page?: NavigationItemOrGetter) {
 
   const current = computed(() => resolved.value.at(-1));
 
-  /* --------------------------- mutations ----------------------------- */
 
   function regenerate() {
     if (!pendingRoute.value) return;
@@ -87,14 +84,11 @@ export function useNavigation(page?: NavigationItemOrGetter) {
     list.value.push(page);
   }
 
-  /* --------------------------- bootstrap ----------------------------- */
 
-  if (!page) {
-    return { current, items, defer, regenerate };
+  if (page) {
+    regenerate();
+    upsertPage(page);
   }
-
-  regenerate();
-  upsertPage(page);
 
   return { current, items, defer, regenerate };
 }

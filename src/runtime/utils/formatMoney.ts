@@ -50,12 +50,7 @@ function toFormatter(options: FormatMoneyOptions) {
   return { formatter, symbol };
 }
 
-/**
- * Splits a monetary value held as integer cents into display parts using
- * `Intl.NumberFormat#formatToParts`, so multi-character symbols (`R$`) and
- * locale separators (`249,69`) are preserved.
- */
-export function formatMoneyParts(value: number, options: FormatMoneyOptions = {}): FormatMoneyParts {
+export function formatMoneyParts(value: number, options: FormatMoneyOptions = {}): FormatMoneyParts { // cents into display parts, keeping R$ and the locale separators
   const { formatter, symbol } = toFormatter(options);
   const parts = formatter
     .formatToParts(value / (options.base ?? 100))
@@ -86,21 +81,7 @@ export function formatMoneyParts(value: number, options: FormatMoneyOptions = {}
   return result;
 }
 
-/**
- * Formats a monetary value held as an **integer in the minor unit (cents)**.
- *
- * Across Merkaly money is stored and transported as integer cents ($1.00 -> 100),
- * so this helper divides by `base` (default 100) before formatting. Pass cents in,
- * get a currency string out: `formatMoney(100)` -> `"$1.00"`,
- * `formatMoney(24969, { currency: 'BRL', locale: 'pt-BR' })` -> `"R$ 249,69"`.
- *
- * This helper is pure (no app defaults). Inside components prefer
- * `useMoneyFormat().format()`, which applies the app-level currency/locale.
- *
- * For non-currency numbers (counts, units, percentages) use `formatNumber` /
- * `MKFormatNumber` instead, those do NOT divide and would show the raw cents.
- */
-export function formatMoney(value: number, options: FormatMoneyOptions = {}) {
+export function formatMoney(value: number, options: FormatMoneyOptions = {}) { // cents in (100 -> "$1.00"), no app defaults: components use useMoneyFormat().format()
   const parts = formatMoneyParts(value, options);
 
   return parts.prefix + parts.amount + parts.digits + parts.suffix;

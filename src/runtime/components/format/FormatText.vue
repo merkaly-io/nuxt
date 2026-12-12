@@ -12,8 +12,7 @@ const props = defineProps({
 const slots = useSlots();
 
 const contentParts = computed(() => {
-  // Regex para detectar tokens tipo :key:
-  const regex = /:([a-zA-Z0-9_]+):/g;
+  const regex = /:([a-zA-Z0-9_]+):/g; // :key: tokens
   const parts: (string | { slotName: string })[] = [];
 
   let lastIndex = 0;
@@ -24,13 +23,11 @@ const contentParts = computed(() => {
     const key = match[1] as string; // the regex always captures group 1
     const index = match.index;
 
-    // Agrega texto antes del token
     if (index > lastIndex) {
       parts.push(props.template.slice(lastIndex, index));
     }
 
-    // Si hay slot para esta key
-    if (slots[key]) {
+    if (slots[key]) { // a slot wins over values
       parts.push({ slotName: key });
     } else {
       const value = (props.values as Record<string, unknown>)?.[key];
@@ -40,7 +37,6 @@ const contentParts = computed(() => {
     lastIndex = index + fullMatch.length;
   }
 
-  // Agrega el resto del string
   if (lastIndex < props.template.length) {
     parts.push(props.template.slice(lastIndex));
   }

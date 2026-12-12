@@ -72,11 +72,8 @@ export function useDatagrid<D = unknown>(options: MaybeRefOrGetter<OptionArgs<D>
       addItem(item: D, options: DataGridAddItemOptions = {}) {
         const mode = options.mode ?? 'append';
 
-        if (mode === 'prepend') {
-          state.items.unshift(item as never);
-        } else if (mode === 'append') {
-          state.items.push(item as never);
-        }
+        if (mode === 'prepend') state.items.unshift(item as never);
+        else state.items.push(item as never);
 
         state.total += 1;
 

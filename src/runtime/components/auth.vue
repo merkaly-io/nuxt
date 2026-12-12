@@ -11,9 +11,7 @@ const emit = defineEmits({
   error: (reason: string) => typeof reason === 'string',
 });
 
-// Parseamos los query params directamente desde la URL
-// (este componente asume ejecución en el cliente)
-const params = new URLSearchParams(window.location.search);
+const params = new URLSearchParams(window.location.search); // client only
 
 const code = params.get('code') as string;
 const error = params.get('error') as string;
@@ -21,20 +19,15 @@ const invitation = params.get('invitation') as string;
 const organization = params.get('organization') as string;
 const redirect = params.get('redirect') as string;
 
-// Maneja el flujo de invitación a una organización
-// Reenvía a Auth0 incluyendo organization + invitation
-function handleInvite() {
+function handleInvite() { // organization invitation: back to Auth0 with both
   return $auth0.loginWithRedirect({ authorizationParams: { organization, invitation } });
 }
 
-// Login directo en una organización (ej. la tienda recién creada en www)
-function handleOrganization() {
+function handleOrganization() { // login into one organization, e.g. the store just created on www
   return $auth0.loginWithRedirect({ appState: { target: redirect || '/' }, authorizationParams: { organization } });
 }
 
-// Maneja errores OAuth devueltos por Auth0
-// Muestra el mensaje como error 400 en Nuxt
-function handleError() {
+function handleError() { // OAuth error from Auth0, shown as a 400
   const errorDescription = params.get('error_description') ?? 'Auth error';
 
   emit('error', errorDescription);
@@ -51,19 +44,14 @@ function handleCode() {
 }
 
 callOnce(async () => {
-  // 1️⃣ Si Auth0 devolvió un error
   if (error) return handleError();
 
-  // 2️⃣ Si estamos volviendo de Auth0 con code
   if (code) return handleCode();
 
-  // 3️⃣ Si es un invite inicial
   if (invitation && organization) return handleInvite();
 
-  // 4️⃣ Login en una organización concreta
   if (organization) return handleOrganization();
 
-  // 5️⃣ Login normal
   return $auth0.loginWithRedirect({ appState: { target: redirect || '/' } });
 });
 </script>

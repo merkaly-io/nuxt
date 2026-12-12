@@ -63,8 +63,6 @@ const getDateRange = (key: PresetKey): Omit<DateRange, 'preset'> => {
       const end = new Date(today.getFullYear(), today.getMonth(), 0);
       return { start, end };
     }
-    default:
-      return { start: today, end: today };
   }
 };
 
@@ -92,12 +90,11 @@ const selectPreset = (preset: PresetKey) => {
   model.value = { ...getDateRange(preset), preset };
 };
 
-// Initialize with preset
 onBeforeMount(() => selectPreset(props.preset));
 </script>
 
 <template>
-  <BDropdown :disabled="disabled" menu-class="w-250px" size="sm" toggle-class="d-flex align-items-center gap-2">
+  <BDropdown :disabled="props.disabled" menu-class="w-250px" size="sm" toggle-class="d-flex align-items-center gap-2">
     <template #button-content>
       <FormatIcon class="text-gray-600" name="calendar-days" />
       <span class="text-gray-800 fw-semibold" v-text="currentPresetLabel" />

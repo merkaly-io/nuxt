@@ -20,8 +20,6 @@ export interface UseApiReturn<TData, TMeta, TParams> {
 function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extends object = object>(
   callback: (params: TParams) => ComposableOptions<TData, TMeta>,
 ): UseApiReturn<TData, TMeta, TParams> {
-  const { $api } = useNuxtApp();
-
   let controller = new AbortController(); // one per execute: an aborted signal stays aborted
 
   const params = reactive({}) as TParams;
@@ -36,9 +34,8 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
 
   const initialOptions = getOptions(params);
 
-  // Server-rendered pages keep the first result in the payload; SPA apps (ssr: false) never take this path
   const nuxtApp = useNuxtApp();
-  const ssr = import.meta.server || nuxtApp.payload.serverRendered === true;
+  const ssr = import.meta.server || nuxtApp.payload.serverRendered === true; // SSR pages keep the first result in the payload
   const key = `merkaly:api:${initialOptions.method}:${initialOptions.uri}:${JSON.stringify(initialOptions.query ?? {})}`;
 
   const loading = ref(Boolean(initialOptions.immediate) && !(import.meta.client && nuxtApp.isHydrating)); // immediate: loading from the first render; hydrating keeps the server value
@@ -57,7 +54,7 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
     controller = new AbortController();
     loading.value = true; // from the call, not after the token await: callers can trust it right away
 
-    await $api(currentOptions.uri, {
+    await nuxtApp.$api(currentOptions.uri, {
       ...currentOptions,
       controller,
       data: data as Ref<unknown>,

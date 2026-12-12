@@ -25,7 +25,6 @@ import type { BvnComponentProps } from 'bootstrap-vue-next';
 import type { NotivueConfig } from 'notivue';
 import type { Strategies } from '@nuxtjs/i18n';
 
-// Re-export types for consumers
 export type { AdapterOptions, AdapterArgs } from './runtime/utils/withAdapter';
 export type { HooksOptions, ApiOptions, ApiStreamOptions, ApiStreamResponse, RefOptions, ParamsOptions } from './runtime/plugins/api.global';
 export type { BootstrapError, BootstrapLoader, BootstrapLoaders, BootstrapStatus, MerkalyOrganization, MerkalyOrganizationMeta, MerkalyUser, MerkalyUserMeta } from './runtime/internal/state';
@@ -60,27 +59,11 @@ export interface MerkalyModuleOptions {
   i18n?: {
     defaultLocale: string;
     locales: MerkalyI18nLocale[];
-    /**
-     * URL routing strategy. Defaults to `'no_prefix'` so existing projects keep
-     * their current behavior (no locale segment in the URL). Set to a prefix
-     * variant to expose a locale segment (e.g. `/es/about`) without translating
-     * the route paths.
-     */
-    strategy?: Strategies;
+    strategy?: Strategies; // defaults to 'no_prefix'; a prefix variant adds the locale segment (/es/about)
   };
-  /**
-   * Default currency/locale for `MKFormatMoney`, `MKInputMoney` and
-   * `useMoneyFormat()`. Apps can override it at runtime with
-   * `setMoneyDefaults()` (e.g. after loading the organization) and per
-   * component with the `currency` / `locale` props. Without @nuxtjs/i18n,
-   * `locale` is also the language of `MKFormatDate`, `MKFormatNumber` and
-   * `formatRecentDate`.
-   */
-  money?: {
-    /** ISO 4217 code, e.g. `BRL`. Defaults to `USD`. */
-    currency?: string;
-    /** BCP 47 locale, e.g. `pt-BR`. Money defaults to `en-US`, dates to the browser language. */
-    locale?: string;
+  money?: { // defaults of MKFormatMoney, MKInputMoney and useMoneyFormat(); setMoneyDefaults() overrides them at runtime
+    currency?: string; // ISO 4217 (BRL), defaults to USD
+    locale?: string; // BCP 47 (pt-BR); money defaults to en-US, dates to the browser language; without i18n also the date and number language
   };
   plausible?: {
     domain: string;
@@ -96,14 +79,10 @@ export interface MerkalyModuleOptions {
     token: string;
   };
   seo?: {
-    /** robots.txt paths to block, e.g. the Auth0 callback. */
-    disallow?: string[];
-    /** Private apps (admin, dashboard) stay false: robots.txt Disallow, noindex meta and X-Robots-Tag. */
-    indexable?: boolean;
-    /** Generate /sitemap.xml from the pages, with hreflang from the i18n locales. */
-    sitemap?: boolean | { exclude?: string[] };
-    /** Public site URL, used in robots.txt and the sitemap. */
-    url?: string;
+    disallow?: string[]; // robots.txt paths to block, e.g. the Auth0 callback
+    indexable?: boolean; // false (admin, dashboard): robots.txt Disallow, noindex meta and X-Robots-Tag
+    sitemap?: boolean | { exclude?: string[] }; // /sitemap.xml from the pages, hreflang from the i18n locales
+    url?: string; // public site URL for robots.txt and the sitemap
   };
 }
 
@@ -274,8 +253,7 @@ function configureI18n(nuxt: Nuxt, options: MerkalyModuleOptions) {
   };
 }
 
-// nuxt-site-config (used by robots and sitemap) reads it before those modules set up
-function configureSite(nuxt: Nuxt, options: MerkalyModuleOptions) {
+function configureSite(nuxt: Nuxt, options: MerkalyModuleOptions) { // nuxt-site-config (robots, sitemap) reads it before those modules set up
   // @ts-expect-error Site config isn't typed in Nuxt options until the module loads
   nuxt.options.site = defu({
     indexable: Boolean(options.seo?.indexable),
@@ -398,11 +376,8 @@ function configureFontAwesome(nuxt: Nuxt) {
 function configureVite(nuxt: Nuxt, options: MerkalyModuleOptions) {
   nuxt.options.vite = defu(nuxt.options.vite || {}, {
     plugins: [svgLoader()],
-    // Force a single shared notivue instance so consumers don't have to declare
-    // `vite.resolve.dedupe: ['notivue']` themselves (avoids the duplicate-instance
-    // `useNotivueInstance()` error, especially when @merkaly/nuxt is linked locally).
     resolve: {
-      dedupe: ['notivue', ...(hasPosthogConfig(options) ? ['posthog-js'] : [])], // app imports share the initialized posthog
+      dedupe: ['notivue', ...(hasPosthogConfig(options) ? ['posthog-js'] : [])], // one notivue instance (useNotivueInstance error when linked); app imports share the initialized posthog
     },
     optimizeDeps: {
       include: [ // deps found at runtime reload Vite and break lazy routes; globs expand against the package exports
@@ -419,15 +394,13 @@ function configureVite(nuxt: Nuxt, options: MerkalyModuleOptions) {
   });
 }
 
-// type errors in dev only; the production build skips type checking
-function configureTypeCheck(nuxt: Nuxt) {
+function configureTypeCheck(nuxt: Nuxt) { // type errors in dev only; the production build skips type checking
   const appTypescript = nuxt.options._layers[0]?.config.typescript; // raw app config, options.typescript is already resolved (false)
 
   nuxt.options.typescript.typeCheck = defu(appTypescript, { typeCheck: 'dev' as const }).typeCheck;
 }
 
-// client and server build in parallel; parallelBuild stays on its default (true)
-function configureViteEnvironmentApi(nuxt: Nuxt) {
+function configureViteEnvironmentApi(nuxt: Nuxt) { // client and server build in parallel (parallelBuild stays true)
   const appExperimental = nuxt.options._layers[0]?.config.experimental; // raw app config, options.experimental is already resolved (false)
 
   nuxt.options.experimental.viteEnvironmentApi = defu(appExperimental, { viteEnvironmentApi: true }).viteEnvironmentApi;
@@ -449,7 +422,6 @@ function configureNuxtOptions(nuxt: Nuxt, options: MerkalyModuleOptions) {
 }
 
 function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolver) {
-  // Register Plugins
   addPlugin({ src: resolver.resolve('./runtime/plugins/api.global') });
   addPlugin({ src: resolver.resolve('./runtime/plugins/auth0.client') });
   addPlugin({ src: resolver.resolve('./runtime/plugins/bootstrap.server') });
@@ -459,10 +431,8 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
     addPlugin({ src: resolver.resolve('./runtime/plugins/posthog.client') });
   }
 
-  // Register Server Plugins
   addServerPlugin(resolver.resolve('./runtime/server/plugins/runtime-config')); // fails the boot when required env vars are missing
 
-  // Register Server Handlers
   addServerHandler({
     handler: resolver.resolve('./runtime/server/middleware/proxy'),
     middleware: true,
@@ -475,25 +445,21 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
     });
   }
 
-  // Register Middlewares
   addRouteMiddleware({
     global: options.auth0.requiresAuth,
     name: 'auth',
     path: resolver.resolve('./runtime/middleware/auth'),
   });
 
-  // Register AutoImports
   addImportsDir(resolver.resolve('./runtime/adapters'));
   addImportsDir(resolver.resolve('./runtime/composables'));
   addImportsDir(resolver.resolve('./runtime/utils'));
 
-  // Register components
   addComponentsDir({
     path: resolver.resolve('./runtime/components'),
     prefix: 'MK',
   });
 
-  // Register types
   addTypeTemplate({
     filename: 'types/merkaly.d.ts',
     src: resolver.resolve('./runtime/types/nuxt.d.ts'),

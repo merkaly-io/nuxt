@@ -72,8 +72,7 @@ export type ApiStreamOptions =
 
 export type ApiStreamResponse = FetchResponse<ReadableStream<Uint8Array>>
 
-// SSR calls skip the Nuxt proxy (an internal call would carry the server host) and reach the API directly
-function serverBaseURL(api: { url: string, prefix?: string }, global?: boolean) {
+function serverBaseURL(api: { url: string, prefix?: string }, global?: boolean) { // SSR skips the Nuxt proxy (it would carry the server host)
   const prefix = global ? '' : (api.prefix ?? '').replace(/^\/+|\/+$/g, '');
 
   return prefix ? `${api.url.replace(/\/+$/, '')}/${prefix}` : api.url;
@@ -82,11 +81,10 @@ function serverBaseURL(api: { url: string, prefix?: string }, global?: boolean) 
 export default defineNuxtPlugin(({ provide }) => {
   const requestHost = import.meta.server ? useRequestURL({ xForwardedHost: true }).host : undefined; // public host behind Railway/Cloudflare, per request
 
-  // Same as the proxy: local mkcert certificates of *.test APIs are not trusted by Node
   const { public: $config } = useRuntimeConfig();
 
   if (import.meta.server && import.meta.dev && new URL($config.merkaly.api.url).hostname.endsWith('.test')) {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // local mkcert certificates of *.test APIs, as the proxy
   }
 
   const nuxtApp = useNuxtApp();
@@ -153,8 +151,7 @@ export default defineNuxtPlugin(({ provide }) => {
         if (options.loading) options.loading.value = true;
 
         const result = await Promise.resolve(options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }))
-          .then((res) => res)
-          .catch(() => false); // si lanza excepción, tratamos como false
+          .catch(() => false); // a throwing hook counts as false
 
         if (result === false) {
           options.controller?.abort?.('Request aborted by onBeforeSend');
@@ -184,8 +181,7 @@ export default defineNuxtPlugin(({ provide }) => {
 
         await options?.onResponse?.({ response, request });
 
-        // ignorar errores
-        if (status >= 400) return;
+        if (status >= 400) return; // errors go through onResponseError
 
         result = data as T;
         await options?.onSuccess?.({ data, meta, headers, params: options.params as object });

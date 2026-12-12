@@ -39,10 +39,7 @@ const hasDetailsSlot = computed(() => Boolean(slots['details']));
 const hasActionsSlot = computed(() => Boolean(slots['actions']));
 const hasBulkSlot = computed(() => Boolean(slots['bulk']));
 
-// Only show specific columns when visible is not defined
-const visibleColumns = computed(() => Object.entries($datagrid.value.columns).filter(({ 1: column }) => {
-  return column.visible !== false;
-}));
+const visibleColumns = computed(() => Object.entries($datagrid.value.columns).filter(({ 1: column }) => column.visible !== false)); // hidden only when visible is false
 
 const tableColspan = computed(() => {
   const baseColumns = 2; // left + right empty columns
@@ -227,7 +224,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
             <template v-for="[key, column] in visibleColumns" :key="key">
               <BTh :class="['text-muted text-nowrap', column.class, column.thClass]">
-                <slot :name="`head[${key}]`" v-bind="{ column,  key }">
+                <slot :name="`head[${key}]`" v-bind="{ column, key }">
                   <span v-text="column.title ?? sentenceCase(key)" />
                 </slot>
               </BTh>
@@ -254,9 +251,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
                   size="sm"
                   variant="none"
                   @click="toggleDetails(item)">
-                  <FormatIcon
-  :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm"
-                              variant="primary" />
+                  <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm" variant="primary" />
                 </BButton>
               </BTd>
 
