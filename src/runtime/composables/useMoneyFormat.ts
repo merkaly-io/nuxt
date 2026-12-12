@@ -17,13 +17,7 @@ export interface MoneyDefaults {
 
 const STATE_KEY = 'merkaly:money';
 
-/**
- * App-level money defaults used by `MKFormatMoney` / `MKInputMoney`.
- *
- * Resolution order: component props > `setMoneyDefaults()` (runtime, per app) >
- * `merkaly.money` module option (runtime config) > `USD` / `en-US`.
- */
-export const useMoneyFormat = () => {
+export const useMoneyFormat = () => { // props > setMoneyDefaults() > merkaly.money > USD/en-US
   const state = useState<MoneyDefaults>(STATE_KEY, () => ({}));
   const { public: $config } = useRuntimeConfig();
   const options = $config.merkaly as { money?: MoneyDefaults } | undefined;
@@ -57,5 +51,4 @@ export const useMoneyFormat = () => {
   };
 };
 
-/** Shortcut for `useMoneyFormat().setMoneyDefaults(defaults)`. */
 export const setMoneyDefaults = (defaults: MoneyDefaults) => useMoneyFormat().setMoneyDefaults(defaults);
