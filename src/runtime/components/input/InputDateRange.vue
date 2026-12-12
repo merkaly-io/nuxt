@@ -63,8 +63,6 @@ const getDateRange = (key: PresetKey): Omit<DateRange, 'preset'> => {
       const end = new Date(today.getFullYear(), today.getMonth(), 0);
       return { start, end };
     }
-    default:
-      return { start: today, end: today };
   }
 };
 
