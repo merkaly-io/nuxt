@@ -62,9 +62,18 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     })
     .then(() => runBootstrap(nuxtApp)); // stops on an earlier failure
 
+  const isPublicPage = () => { // same rule as the auth middleware, for the page being opened
+    const { requiresAuth } = nuxtApp.$router.resolve(location.pathname + location.search).meta;
+
+    return !(typeof requiresAuth === 'boolean' ? requiresAuth : $config.merkaly.auth0.requiresAuth);
+  };
+
   const startSession = async () => {
     if (claims.value && !token.value && tokenError && !NO_SESSION_ERRORS.includes(tokenError.error)) {
-      return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
+      if (!isPublicPage()) return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
+
+      console.warn('[Auth0] token failed on a public page, continuing anonymous', tokenError); // transient (network, Auth0 down): the page still renders
+      claims.value = undefined; // anonymous for this visit; the Auth0 cache stays for the next load
     }
 
     if (claims.value && !token.value && tokenError) { // cached user without a session: drop the stale cache
