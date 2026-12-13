@@ -288,6 +288,9 @@ function configureSitemap(options: MerkalyModuleOptions) {
 
 function configureRuntimeConfig(nuxt: Nuxt, options: MerkalyModuleOptions) {
   nuxt.options.runtimeConfig.merkaly = defu({
+    proxy: {
+      key: '', // server only, NUXT_MERKALY_PROXY_KEY: same value as MERKALY_PROXY_KEY of the api
+    },
     sentry: {
       token: options.sentry.token,
     },

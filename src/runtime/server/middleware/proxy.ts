@@ -1,7 +1,7 @@
-import { createError, defineEventHandler, getRequestURL, proxyRequest } from 'h3';
+import { createError, defineEventHandler, getRequestIP, getRequestURL, proxyRequest } from 'h3';
 import type { IncomingHttpHeaders } from 'node:http';
 import { useRuntimeConfig } from '#imports';
-import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
+import { allowLocalCertificates, CLIENT_HEADER, CLIENT_IP_HEADER, GLOBAL_API_HEADER, PROXY_KEY_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
 
 const API_PREFIX_PATTERN = /^\/api\/?/;
 const API_ROUTE_PATTERN = /^\/api(?:\/|$)/;
@@ -40,7 +40,7 @@ export default defineEventHandler((event) => {
     return;
   }
 
-  const { public: $config } = useRuntimeConfig();
+  const { merkaly: $private, public: $config } = useRuntimeConfig();
 
   const targetOrigin = new URL($config.merkaly.api.url);
   const url = getRequestURL(event, { xForwardedHost: true }); // public host behind Railway/Cloudflare, same as the SSR plugin
@@ -54,6 +54,16 @@ export default defineEventHandler((event) => {
 
   if ($config.merkaly.auth0.client) event.node.req.headers[CLIENT_HEADER] = $config.merkaly.auth0.client; // the app's Auth0 client id, set here so the browser value never counts
   else Reflect.deleteProperty(event.node.req.headers, CLIENT_HEADER);
+
+  const clientIp = event.node.req.headers['cf-connecting-ip'] || getRequestIP(event); // Cloudflare overwrites it; the socket only locally, never X-Forwarded-For
+
+  if ($private.proxy?.key && clientIp) {
+    event.node.req.headers[CLIENT_IP_HEADER] = String(clientIp);
+    event.node.req.headers[PROXY_KEY_HEADER] = $private.proxy.key;
+  } else {
+    Reflect.deleteProperty(event.node.req.headers, CLIENT_IP_HEADER); // the browser value never travels
+    Reflect.deleteProperty(event.node.req.headers, PROXY_KEY_HEADER);
+  }
 
   stripEdgeHeaders(event.node.req.headers); // Cloudflare answers Error 1000 to inbound cf-* headers
 
