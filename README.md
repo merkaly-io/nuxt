@@ -264,6 +264,15 @@ runtime makes Vite re-optimize and reload, which breaks the dynamic import of
 lazy routes (e.g. the first login). Apps don't list these; app includes are
 merged with the module's.
 
+## Security headers
+
+Every response of every app carries, through a `/**` route rule:
+
+- `Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'none'`: no plugins, no `<base>` to another origin and no app inside an iframe of another site. There is no `script-src` yet: Font Awesome, Stripe, PostHog and Plausible load third-party scripts.
+- `Strict-Transport-Security: max-age=31536000` outside dev (never on the local `*.test` hosts). Without `includeSubDomains`: a store on its own domain may serve other sites of that domain over http.
+
+The `x-powered-by: Nuxt` header that the Nuxt renderer adds is removed. The app's own `routeRules` headers win over these (e.g. www sets its own `X-Frame-Options`).
+
 ## SEO: robots and sitemap
 
 Every app gets `@nuxtjs/robots`. Apps are **private by default**: in production
