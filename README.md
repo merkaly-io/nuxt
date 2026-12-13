@@ -181,7 +181,7 @@ The callback page renders `MKAuth`, which reads its query string:
 | Query | Behavior |
 |---|---|
 | `?code=...` (Auth0 callback) | Completes the login, navigates to the `appState.target` set when it started (or `/`) and emits `success` with that `appState`. |
-| `?error=...&error_description=...` | Emits `error` and shows a 400 error page. |
+| `?error=...&error_description=...` | Emits `error` with the code and shows a 400 error page with our own text for that code (`access_denied`, `unauthorized`, or a generic one; `en`, `es`, `pt`). `error_description` only goes to the console: anyone can craft the link, so its text is never shown. |
 | `?invitation=<ticket>&organization=<org_id>` | Accepts an organization invitation (Auth0 Organizations). |
 | `?organization=<org_id>[&redirect=/path]` | Logs in straight into that organization (a silent login when the Auth0 session exists) and lands on `redirect`, e.g. `https://admin.merkaly.io/auth?organization=org_123&redirect=/onboarding` right after creating a store in www. |
 | `?redirect=/path` | Plain login, lands on `redirect` (the auth middleware sends protected pages here). |

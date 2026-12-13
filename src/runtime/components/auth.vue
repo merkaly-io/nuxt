@@ -11,6 +11,8 @@ const emit = defineEmits({
   error: (reason: string) => typeof reason === 'string',
 });
 
+const ERROR_TEXTS: Record<string, string> = { access_denied: 'errorAccessDenied', unauthorized: 'errorUnauthorized' }; // Auth0 codes with their own text
+
 const params = new URLSearchParams(window.location.search); // client only
 
 const code = params.get('code') as string;
@@ -27,14 +29,14 @@ function handleOrganization() { // login into one organization, e.g. the store j
   return $auth0.loginWithRedirect({ appState: { target: redirect || '/' }, authorizationParams: { organization } });
 }
 
-function handleError() { // OAuth error from Auth0, shown as a 400
-  const errorDescription = params.get('error_description') ?? 'Auth error';
+function handleError() { // OAuth error from Auth0, shown as a 400 with our own text: the query is anyone's link
+  console.warn('[Auth0] callback error', { error, description: params.get('error_description') }); // the description only to the log
 
-  emit('error', errorDescription);
+  emit('error', error);
 
   return showError({
     statusCode: 400,
-    statusMessage: errorDescription,
+    statusMessage: t(ERROR_TEXTS[error] ?? 'errorDefault'),
   });
 }
 
@@ -66,12 +68,21 @@ callOnce(async () => {
 <i18n lang="json">
 {
   "en": {
+    "errorAccessDenied": "This account can't access this app.",
+    "errorDefault": "We couldn't sign you in. Please try again.",
+    "errorUnauthorized": "This account is blocked.",
     "loading": "Loading..."
   },
   "es": {
+    "errorAccessDenied": "Esta cuenta no tiene acceso a esta aplicación.",
+    "errorDefault": "No pudimos iniciar tu sesión. Inténtalo de nuevo.",
+    "errorUnauthorized": "Esta cuenta está bloqueada.",
     "loading": "Cargando..."
   },
   "pt": {
+    "errorAccessDenied": "Esta conta não tem acesso a este aplicativo.",
+    "errorDefault": "Não conseguimos entrar na sua conta. Tente novamente.",
+    "errorUnauthorized": "Esta conta está bloqueada.",
     "loading": "Carregando..."
   }
 }
