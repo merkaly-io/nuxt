@@ -228,6 +228,8 @@ Apps need nothing beyond rendering `MKApp`.
 
 Every API request carries the app's Auth0 client id (`merkaly.auth0.client`) in the `x-merkaly-client` header: the `$api` plugin adds it to server-side calls and the `/api` proxy sets it on every forwarded request (overwriting whatever the browser sent). The api checks it against its list of Auth0 applications and, on authenticated requests, against the token `azp` (api doc: [`docs/conventions/surface-clients.md`](https://github.com/merkaly-io/api.merkaly.io/blob/master/docs/conventions/surface-clients.md)). An app without `merkaly.auth0.client` sends no header.
 
+The `/api` proxy also sends the browser IP in `x-merkaly-client-ip` (from `cf-connecting-ip`, which Cloudflare overwrites; the socket address locally) with the shared key in `x-merkaly-proxy-key`, both overwriting whatever the browser sent. The api only trusts that IP with the right key, for its rate limits and the payment account acceptance (api doc: [rate limiting](https://docs.merkaly.io/tecnico/api/conventions/rate-limiting)). Set the key with `NUXT_MERKALY_PROXY_KEY` (server only, never `NUXT_PUBLIC_*`), the same value as `MERKALY_PROXY_KEY` in the api. Without it the proxy sends neither header and the api counts the app server IP for every proxied request.
+
 The Auth0 side (tenant, API, app settings, refresh token rotation and lifetimes, organizations, the account linking client and the checklist for a new app) is documented in [docs.merkaly.io/tecnico/auth/tenant-setup](https://docs.merkaly.io/tecnico/auth/tenant-setup).
 
 ## API errors (`onError`, `onFatal`)
