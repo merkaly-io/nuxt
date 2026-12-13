@@ -8,6 +8,7 @@ import {
   addTypeTemplate,
   createResolver,
   defineNuxtModule,
+  extendRouteRules,
   useLogger,
   addTemplate,
 } from '@nuxt/kit';
@@ -90,6 +91,8 @@ const MODULE_NAME = '@merkaly/nuxt';
 const MERKALY_ORG = 'merkaly';
 const PLAUSIBLE_API_HOST = 'https://analytics.merkaly.io';
 const FONT_AWESOME_KIT_URL = 'https://kit.fontawesome.com/55a4b2f4e1.js';
+const CONTENT_SECURITY_POLICY = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"; // no script-src yet: Font Awesome, Stripe, PostHog and Plausible load scripts
+const STRICT_TRANSPORT_SECURITY = 'max-age=31536000'; // no includeSubDomains: a store's own domain may serve other sites over http
 
 const defaultOptions: MerkalyModuleOptions = {
   api: {
@@ -407,6 +410,15 @@ function configureViteEnvironmentApi(nuxt: Nuxt) { // client and server build in
   nuxt.options.experimental.viteEnvironmentApi = defu(appExperimental, { viteEnvironmentApi: true }).viteEnvironmentApi;
 }
 
+function configureSecurityHeaders(nuxt: Nuxt) { // every app; its own routeRules headers win
+  extendRouteRules('/**', {
+    headers: {
+      'content-security-policy': CONTENT_SECURITY_POLICY,
+      ...(nuxt.options.dev ? {} : { 'strict-transport-security': STRICT_TRANSPORT_SECURITY }), // never pins the local *.test hosts
+    },
+  });
+}
+
 function configureNuxtOptions(nuxt: Nuxt, options: MerkalyModuleOptions) {
   configureNotivue(nuxt);
   configureTypeCheck(nuxt);
@@ -419,6 +431,7 @@ function configureNuxtOptions(nuxt: Nuxt, options: MerkalyModuleOptions) {
   }
 
   configureFontAwesome(nuxt);
+  configureSecurityHeaders(nuxt);
   configureVite(nuxt, options);
 }
 
@@ -433,6 +446,7 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
   }
 
   addServerPlugin(resolver.resolve('./runtime/server/plugins/runtime-config')); // fails the boot when required env vars are missing
+  addServerPlugin(resolver.resolve('./runtime/server/plugins/powered-by')); // drops x-powered-by: Nuxt
 
   addServerHandler({
     handler: resolver.resolve('./runtime/server/middleware/proxy'),
