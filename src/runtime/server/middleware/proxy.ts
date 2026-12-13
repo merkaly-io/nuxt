@@ -1,4 +1,5 @@
-import { createError, defineEventHandler, getRequestIP, getRequestURL, proxyRequest } from 'h3';
+import type { H3Event } from 'h3';
+import { createError, defineEventHandler, getRequestHeader, getRequestIP, getRequestURL, proxyRequest } from 'h3';
 import type { IncomingHttpHeaders } from 'node:http';
 import { useRuntimeConfig } from '#imports';
 import { allowLocalCertificates, CLIENT_HEADER, CLIENT_IP_HEADER, GLOBAL_API_HEADER, PROXY_KEY_HEADER, TENANT_HOST_HEADER } from '../../internal/headers';
@@ -7,6 +8,9 @@ const API_PREFIX_PATTERN = /^\/api\/?/;
 const API_ROUTE_PATTERN = /^\/api(?:\/|$)/;
 const EDGE_SLASH_PATTERN = /^\/|\/$/g;
 const EDGE_HEADER_PATTERN = /^(cf-|cdn-loop$|true-client-ip$)/;
+const MAX_BODY_BYTES = 1024 * 1024; // json bodies; the api itself parses up to 100 KB
+const MAX_UPLOAD_BYTES = 32 * 1024 * 1024; // multipart: up to 3 images of 10 MB (the api's multer guard) plus the form overhead
+const MULTIPART_PATTERN = /^multipart\/form-data/i;
 
 function normalizeSegment(value: string) {
   return value.replace(EDGE_SLASH_PATTERN, '');
@@ -25,6 +29,14 @@ function stripEdgeHeaders(headers: IncomingHttpHeaders) {
   Object.keys(headers)
     .filter((name) => EDGE_HEADER_PATTERN.test(name))
     .forEach((name) => Reflect.deleteProperty(headers, name));
+}
+
+function assertBodySize(event: H3Event) { // proxyRequest reads the whole body into memory
+  const limit = MULTIPART_PATTERN.test(getRequestHeader(event, 'content-type') ?? '') ? MAX_UPLOAD_BYTES : MAX_BODY_BYTES;
+
+  if (Number(getRequestHeader(event, 'content-length')) > limit) {
+    throw createError({ statusCode: 413, statusMessage: 'Payload Too Large' });
+  }
 }
 
 function isGlobalRequest(value?: string | string[]) {
@@ -72,6 +84,8 @@ export default defineEventHandler((event) => {
   const target = new URL(targetOrigin.origin + path); // concatenated: `//host` stays a path of the api
 
   if (target.origin !== targetOrigin.origin) throw createError({ statusCode: 400, statusMessage: 'Invalid api path' });
+
+  assertBodySize(event); // before proxyRequest buffers it
 
   return proxyRequest(event, target.toString(), { fetchOptions: { redirect: 'manual' } }); // the browser follows redirects, never the server
 });
