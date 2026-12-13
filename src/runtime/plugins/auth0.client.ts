@@ -5,7 +5,7 @@ import { navigateTo } from '#app';
 import { defu } from 'defu';
 import type { Ref } from '#imports';
 import { useAuth } from '../composables/useAuth';
-import { getCallbackPath, toAbsoluteUrl, useAuthStarting } from '../internal/authUrls';
+import { getCallbackPath, toAbsoluteUrl, toLocalPath, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';
 import { useLoginTarget } from '../internal/loginTarget';
 
@@ -102,7 +102,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       await resolveIdentity();
       await startSession();
 
-      void navigateTo(appState?.target || '/');
+      void navigateTo(toLocalPath(appState?.target)); // navigateTo refuses other origins and the page would spin forever
 
       return result; // MKAuth emits its appState on success
     }, (reason: GenericError) => fail({ message: reason.error_description || reason.message, stage: 'callback' }));

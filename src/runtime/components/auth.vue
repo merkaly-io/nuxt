@@ -2,6 +2,7 @@
 import { useNuxtApp, showError } from '#app';
 import { callOnce } from '#imports';
 import { useI18n } from 'vue-i18n';
+import { toLocalPath } from '../internal/authUrls';
 
 const { $auth0 } = useNuxtApp();
 const { t } = useI18n({ useScope: 'local' });
@@ -19,14 +20,14 @@ const code = params.get('code') as string;
 const error = params.get('error') as string;
 const invitation = params.get('invitation') as string;
 const organization = params.get('organization') as string;
-const redirect = params.get('redirect') as string;
+const redirect = toLocalPath(params.get('redirect')); // `/` for a missing or foreign target
 
 function handleInvite() { // organization invitation: back to Auth0 with both
   return $auth0.loginWithRedirect({ authorizationParams: { organization, invitation } });
 }
 
 function handleOrganization() { // login into one organization, e.g. the store just created on www
-  return $auth0.loginWithRedirect({ appState: { target: redirect || '/' }, authorizationParams: { organization } });
+  return $auth0.loginWithRedirect({ appState: { target: redirect }, authorizationParams: { organization } });
 }
 
 function handleError() { // OAuth error from Auth0, shown as a 400 with our own text: the query is anyone's link
@@ -54,7 +55,7 @@ callOnce(async () => {
 
   if (organization) return handleOrganization();
 
-  return $auth0.loginWithRedirect({ appState: { target: redirect || '/' } });
+  return $auth0.loginWithRedirect({ appState: { target: redirect } });
 });
 </script>
 
