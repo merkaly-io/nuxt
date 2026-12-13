@@ -232,6 +232,10 @@ The `/api` proxy also sends the browser IP in `x-merkaly-client-ip` (from `cf-co
 
 The Auth0 side (tenant, API, app settings, refresh token rotation and lifetimes, organizations, the account linking client and the checklist for a new app) is documented in [docs.merkaly.io/tecnico/auth/tenant-setup](https://docs.merkaly.io/tecnico/auth/tenant-setup).
 
+### Request body size
+
+The `/api` proxy reads the whole request body into memory before forwarding it, so it answers `413 Payload Too Large` when `Content-Length` goes over the limit, before reading anything: 1 MB for most bodies (the api parses JSON up to 100 KB) and 32 MB for `multipart/form-data` (uploads: up to three images of 10 MB, the api's own guard, plus the form overhead).
+
 ## API errors (`onError`, `onFatal`)
 
 - `onError(reason, { response, request })`: the api answered with an error status (4xx, 5xx).
