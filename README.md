@@ -473,17 +473,16 @@ setMoneyDefaults({
   `thousands` and `placeholder` default to the resolved currency/locale and can still
   be passed explicitly.
 
-## Brazilian document and contact inputs
+## Brazilian document inputs
 
-`MKInputCpf`, `MKInputPhone` and `MKInputCep` wrap `BFormInput` (its attrs, such as `size`,
-`disabled` or `placeholder`, pass through) and mask while typing with
+`MKInputCpf` and `MKInputCep` wrap `BFormInput` (its attrs, such as `size`, `disabled` or
+`placeholder`, pass through) and mask while typing with
 [`@brazilian-utils/brazilian-utils`](https://github.com/brazilian-utils/javascript). The
 `v-model` is always the **raw digits**; a formatted value given to it is read as digits too.
 
 | Component | Mask | Model | Valid when |
 | --- | --- | --- | --- |
 | `MKInputCpf` | `000.000.000-00` | 11 digits | `isValidCpf` (check digits) |
-| `MKInputPhone` | `(00) 00000-0000` or `(00) 0000-0000` | 10 or 11 digits, DDD included | `isValidMobilePhone` or `isValidLandlinePhone` |
 | `MKInputCep` | `00000-000` | 8 digits | `isValidCep` |
 
 Once the value is complete and invalid the input shows the invalid state; pass `state` to
@@ -492,8 +491,30 @@ apps can call the same `@brazilian-utils/brazilian-utils` functions to validate 
 
 ```vue
 <MKInputCpf v-model="form.cpf" />
-<MKInputPhone v-model="form.phone" size="sm" />
 <MKInputCep v-model="form.cep" :state="errors.cep ? false : null" />
+```
+
+## Phone input (`MKInputPhone`)
+
+A country select (flag, calling code and name, sorted in the app language) next to a `BFormInput`,
+inside a `BInputGroup`. Formatting and validation come from
+[`libphonenumber-js`](https://gitlab.com/catamphetamine/libphonenumber-js) (default metadata).
+
+- `v-model`: the number in **E.164** (`+5511987654321`), the format payment providers such as Stripe
+  accept; empty while there are no digits. A model set from outside (E.164) selects its country.
+- `v-model:valid`: `true` once the number is valid for its country; also exposed as `isValid` (template ref).
+- `country`: the country selected while the model is empty, `BR` by default (ISO 3166-1 alpha-2).
+- `locale`: language of the country names, defaults to the app language.
+- `size` (`sm` or `lg`) and `disabled` apply to the whole group; other attrs (`required`, `placeholder`,
+  `id`) go to the number input. The placeholder defaults to an example mobile number of the country.
+- Typing or pasting a number with `+` switches the country to the one of the number.
+
+The input shows the invalid state once the number is long enough and still invalid; pass `state` to take
+over. The api can validate the same E.164 value with `libphonenumber-js` or `class-validator`'s `IsPhoneNumber`.
+
+```vue
+<MKInputPhone v-model="form.phone" v-model:valid="phoneValid" required />
+<MKInputPhone v-model="form.phone" country="PT" size="lg" :state="errors.phone ? false : null" />
 ```
 
 ## Dates and numbers in the app language
