@@ -1,46 +1,115 @@
 <script lang="ts" setup>
-import { computed } from '#imports';
-import { formatPhone, isValidLandlinePhone, isValidMobilePhone } from '@brazilian-utils/brazilian-utils';
+import { computed, ref, watch, watchImmediate } from '#imports';
 import type { PropType } from '#imports';
-import { toDigits } from '../../internal/digits';
+import { AsYouType, getCountries, getCountryCallingCode, getExampleNumber, parsePhoneNumberFromString, validatePhoneNumberLength } from 'libphonenumber-js';
+import type { CountryCode } from 'libphonenumber-js';
+import examples from 'libphonenumber-js/mobile/examples';
+import { getAppLocale } from '../../internal/appLocale';
 
-const LENGTH = 11; // DDD + mobile; a landline has 10
+defineOptions({ inheritAttrs: false }); // attrs go to the number input, not the group
 
-const phone = defineModel({ type: String, default: () => String() }); // raw digits, DDD included
+const phone = defineModel({ type: String, default: () => String() }); // E.164 (+5511987654321), empty while there are no digits
+
+const valid = defineModel('valid', { type: Boolean, default: false });
 
 const props = defineProps({
-  state: { type: Boolean as PropType<boolean | null>, default: undefined }, // overrides the automatic one: invalid once complete
+  country: { type: String as PropType<CountryCode>, default: 'BR' }, // selected until the model brings another one
+  disabled: { type: Boolean, default: false },
+  locale: { type: String, default: undefined }, // country names; falls back to the app language
+  size: { type: String as PropType<'sm' | 'lg'>, default: undefined }, // input-group-sm/lg
+  state: { type: Boolean as PropType<boolean | null>, default: undefined }, // overrides the automatic one: invalid once long enough
 });
 
-const digits = computed(() => toDigits(phone.value, LENGTH));
+const country = ref<CountryCode>(props.country);
 
-const isValid = computed(() => isValidMobilePhone(digits.value) || isValidLandlinePhone(digits.value));
+const national = ref(''); // digits typed after the calling code
 
-const isComplete = computed(() => digits.value.length === LENGTH || (digits.value.length === 10 && digits.value[2] !== '9')); // a 9 after the DDD is a mobile still being typed
+const toE164 = (code: CountryCode, digits: string) => {
+  if (!digits) return '';
+
+  return parsePhoneNumberFromString(digits, code)?.number ?? `+${getCountryCallingCode(code)}${digits}`; // the parser drops trunk prefixes (0)
+};
+
+const toFlag = (code: string) => String.fromCodePoint(...[...code].map(letter => 0x1F1E6 + letter.charCodeAt(0) - 65));
+
+const countries = computed(() => {
+  const names = new Intl.DisplayNames(props.locale ?? getAppLocale(), { fallback: 'code', type: 'region' });
+
+  return getCountries()
+    .map(code => ({ name: names.of(code) ?? code, text: `${toFlag(code)} +${getCountryCallingCode(code)} ${names.of(code) ?? code}`, value: code }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+});
+
+const isValid = computed(() => Boolean(phone.value) && Boolean(parsePhoneNumberFromString(phone.value)?.isValid()));
 
 const state = computed(() => {
   if (props.state !== undefined) return props.state;
 
-  return isComplete.value && !isValid.value ? false : null;
+  if (!phone.value || isValid.value) return null;
+
+  return validatePhoneNumberLength(phone.value) === 'TOO_SHORT' ? null : false; // still typing
 });
 
-const mask = (value: string) => formatPhone(value, { mask: 'nanp' }); // (00) 00000-0000 or (00) 0000-0000
+const display = computed(() => new AsYouType(country.value).input(national.value)); // (11) 98765-4321
 
-const format = (value: string) => mask(toDigits(value, LENGTH));
+const placeholder = computed(() => getExampleNumber(country.value, examples)?.formatNational());
 
-const update = (value: unknown) => (phone.value = toDigits(value, LENGTH));
+const update = (value: unknown) => {
+  const text = String(value ?? '');
+  const parsed = text.trim().startsWith('+') ? parsePhoneNumberFromString(text) : undefined; // pasted or autofilled with the calling code
+
+  if (parsed?.country) country.value = parsed.country;
+
+  national.value = parsed ? parsed.nationalNumber : text.replace(/\D/g, '');
+  phone.value = toE164(country.value, national.value);
+};
+
+const updateCountry = (code: unknown) => {
+  country.value = code as CountryCode; // a single select of country codes
+  phone.value = toE164(country.value, national.value);
+};
+
+watchImmediate(phone, (value) => { // a model set from outside (saved profile, reset)
+  if (value === toE164(country.value, national.value)) return;
+
+  const parsed = parsePhoneNumberFromString(value ?? '', country.value); // E.164 or national digits of the current country
+
+  if (parsed?.country) country.value = parsed.country;
+
+  national.value = parsed ? parsed.nationalNumber : String(value ?? '').replace(`+${getCountryCallingCode(country.value)}`, '').replace(/\D/g, ''); // too short to parse: +551
+});
+
+watch(() => props.country, (code) => {
+  if (!phone.value) country.value = code; // only while empty
+});
+
+watchImmediate(isValid, value => (valid.value = value));
 
 defineExpose({ isValid });
 </script>
 
 <template>
-  <BFormInput
-      :formatter="format"
-      :model-value="mask(digits)"
-      :state="state"
-      autocomplete="tel-national"
-      inputmode="tel"
-      placeholder="(00) 00000-0000"
-      @update:model-value="update"
-  />
+  <BInputGroup :size="props.size">
+    <BFormSelect
+        :disabled="props.disabled"
+        :model-value="country"
+        :options="countries"
+        autocomplete="tel-country-code"
+        class="flex-grow-0 w-auto"
+        style="max-width: 8rem"
+        @update:model-value="updateCountry"
+    />
+
+    <BFormInput
+        :disabled="props.disabled"
+        :model-value="display"
+        :placeholder="placeholder"
+        :state="state"
+        autocomplete="tel"
+        inputmode="tel"
+        type="tel"
+        v-bind="$attrs"
+        @update:model-value="update"
+    />
+  </BInputGroup>
 </template>
