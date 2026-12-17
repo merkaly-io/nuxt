@@ -30,9 +30,15 @@ export default defineNuxtPlugin(() => {
   const registerContext = () => { // super properties on every event, persisted in the shared *.merkaly.store cookie
     posthog.register({ internal: isStaff.value }); // every app, dashboard included
 
-    if (organization.value) return posthog.register({ organization_id: organization.value }); // the store the event belongs to
+    if (organization.value) {
+      posthog.register({ organization_id: organization.value }); // the store the event belongs to
+      posthog.group('organization', organization.value); // the store as an entity (group analytics add-on)
+
+      return;
+    }
 
     posthog.unregister('organization_id'); // no tenant (www, dashboard): never a stale one from the cookie
+    posthog.resetGroups();
   };
 
   const start = () => {
