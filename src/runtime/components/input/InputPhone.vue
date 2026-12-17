@@ -103,7 +103,7 @@ defineExpose({ isValid });
         :model-value="country"
         :options="countries"
         autocomplete="tel-country-code"
-        class="flex-grow-0 w-auto"
+        class="flex-grow-0 w-auto pe-4"
         style="max-width: 8rem"
         @update:model-value="updateCountry"
     />
