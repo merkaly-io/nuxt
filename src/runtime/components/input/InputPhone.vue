@@ -1,12 +1,12 @@
 <script lang="ts" setup>
-import { computed, ref, watch, watchImmediate } from '#imports';
+import { computed, ref, useAttrs, watch, watchImmediate } from '#imports';
 import type { PropType } from '#imports';
 import { AsYouType, getCountries, getCountryCallingCode, getExampleNumber, parsePhoneNumberFromString, validatePhoneNumberLength } from 'libphonenumber-js';
 import type { CountryCode } from 'libphonenumber-js';
 import examples from 'libphonenumber-js/mobile/examples';
 import { getAppLocale } from '../../internal/appLocale';
 
-defineOptions({ inheritAttrs: false }); // attrs go to the number input, not the group
+defineOptions({ inheritAttrs: false }); // class and style go to the group, the rest to the number input
 
 const phone = defineModel({ type: String, default: () => String() }); // E.164 (+5511987654321), empty while there are no digits
 
@@ -18,6 +18,14 @@ const props = defineProps({
   locale: { type: String, default: undefined }, // country names; falls back to the app language
   size: { type: String as PropType<'sm' | 'lg'>, default: undefined }, // input-group-sm/lg
   state: { type: Boolean as PropType<boolean | null>, default: undefined }, // overrides the automatic one: invalid once long enough
+});
+
+const attrs = useAttrs();
+
+const inputAttrs = computed(() => { // id, required, placeholder... without the layout of the group
+  const { class: _class, style: _style, ...rest } = attrs;
+
+  return rest;
 });
 
 const country = ref<CountryCode>(props.country);
@@ -89,7 +97,7 @@ defineExpose({ isValid });
 </script>
 
 <template>
-  <BInputGroup :size="props.size">
+  <BInputGroup :class="attrs.class" :size="props.size" :style="attrs.style">
     <BFormSelect
         :disabled="props.disabled"
         :model-value="country"
@@ -108,7 +116,7 @@ defineExpose({ isValid });
         autocomplete="tel"
         inputmode="tel"
         type="tel"
-        v-bind="$attrs"
+        v-bind="inputAttrs"
         @update:model-value="update"
     />
   </BInputGroup>

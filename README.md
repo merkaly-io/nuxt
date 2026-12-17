@@ -532,8 +532,8 @@ inside a `BInputGroup`. Formatting and validation come from
 - `v-model:valid`: `true` once the number is valid for its country; also exposed as `isValid` (template ref).
 - `country`: the country selected while the model is empty, `BR` by default (ISO 3166-1 alpha-2).
 - `locale`: language of the country names that sort the select, defaults to the app language.
-- `size` (`sm` or `lg`) and `disabled` apply to the whole group; other attrs (`required`, `placeholder`,
-  `id`) go to the number input. The placeholder defaults to an example mobile number of the country.
+- `size` (`sm` or `lg`) and `disabled` apply to the whole group, and so do `class` and `style` (`mb-3`
+  spaces the group); other attrs (`required`, `placeholder`, `id`) go to the number input. The placeholder defaults to an example mobile number of the country.
 - Typing or pasting a number with `+` switches the country to the one of the number.
 
 The input shows the invalid state once the number is long enough and still invalid; pass `state` to take
