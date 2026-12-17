@@ -1,7 +1,11 @@
 import posthog from 'posthog-js';
 import { watchImmediate } from '@vueuse/core';
+import { computed } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app';
 import { useAuth } from '../composables/useAuth';
+import { useOrganization } from '../composables/useOrganization';
+
+const AUTHORIZATION_CLAIM = 'https://merka.ly/authorization'; // roles claim the Auth0 Action adds to the ID token
 
 export default defineNuxtPlugin(() => {
   if (import.meta.dev) return; // production only
@@ -26,11 +30,28 @@ export default defineNuxtPlugin(() => {
   });
 
   const { claims } = useAuth();
+  const { id: organization } = useOrganization();
+
+  const isStaff = computed(() => { // MK_* roles: Merkaly staff, filtered out as internal in PostHog
+    const [role] = (claims.value?.[AUTHORIZATION_CLAIM] as { roles?: string[] } | undefined)?.roles ?? []; // one role per user
+    return Boolean(role?.startsWith('MK_'));
+  });
+
+  const registerOrganization = () => { // super properties: every event carries the store it belongs to
+    if (organization.value) return posthog.register({ internal: isStaff.value, organization_id: organization.value });
+
+    ['internal', 'organization_id'].forEach(name => posthog.unregister(name)); // apps without a tenant (www, dashboard) never tag one
+  };
+
+  watchImmediate([organization, isStaff], registerOrganization);
 
   watchImmediate(() => claims.value?.sub, (sub, previous) => {
     if (sub && maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
     if (sub) return posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name }); // Auth0 id after login
 
-    if (previous) posthog.reset(); // logout: back to an anonymous visitor
+    if (!previous) return;
+
+    posthog.reset(); // logout: back to an anonymous visitor
+    registerOrganization(); // reset drops super properties, the store is still the same
   });
 });
