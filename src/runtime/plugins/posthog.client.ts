@@ -17,8 +17,6 @@ export default defineNuxtPlugin(() => {
     return;
   }
 
-  const maskPersonalData = $config.merkaly.posthog?.maskPersonalData === true; // on: no email, name nor page text leave the browser
-
   const { claims, isLoading } = useAuth();
   const { id: organization } = useOrganization();
 
@@ -45,7 +43,6 @@ export default defineNuxtPlugin(() => {
     const sub = claims.value?.sub;
 
     if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
-    if (maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
 
     posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name });
   };
@@ -58,11 +55,6 @@ export default defineNuxtPlugin(() => {
         identifyUser();
       },
       ui_host: 'https://us.posthog.com',
-      ...(maskPersonalData ? {
-        mask_all_element_attributes: true, // autocapture without attributes (hrefs, values)
-        mask_all_text: true, // autocapture without element text (names, addresses)
-        session_recording: { maskAllInputs: true, maskTextSelector: '*' }, // replays without any text
-      } : {}),
     });
 
     watch([organization, isStaff], registerContext); // organization switch, login or logout

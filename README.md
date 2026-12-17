@@ -367,22 +367,10 @@ pageview of a store would carry the id of the last store visited. They are
 registered again when the organization or the session changes, and after
 `posthog.reset()` on logout.
 
-**Personal data.** Apps for buyers (the store) set `posthog.maskPersonalData: true`:
-the plugin calls `identify(sub)` with no email nor name, and initializes with
-`mask_all_text`, `mask_all_element_attributes` and session recordings with every
-text masked, so autocapture never sends names, addresses or input values (LGPD).
-Default `false` keeps `identify(sub, { email, name })` for the internal apps.
-
-```ts
-export default defineNuxtConfig({
-  merkaly: {
-    posthog: {
-      key: process.env.POSTHOG_KEY,
-      maskPersonalData: true, // buyers: opaque id only
-    },
-  },
-});
-```
+**Personal data.** Every app identifies the signed-in user with email and name,
+buyers included (declared in the www privacy policy). Session recordings keep
+PostHog's defaults, which mask every input, so passwords and card data never
+reach a replay.
 
 **Proxy `/phog/**`.** A Nitro server route, so apps must run as a Node server
 (`node .output/server`), not as static files.
