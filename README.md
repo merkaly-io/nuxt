@@ -336,6 +336,28 @@ logout. The app can keep using `import posthog from 'posthog-js'` for
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
+**Organization.** Every event (autocapture and pageviews included) carries two
+super properties, without passing them to `capture()`:
+
+- `organization_id`: the Auth0 organization the event belongs to, from
+  `useOrganization().id`. Every store subdomain or domain sends to the same
+  project, this tells them apart. Apps without a tenant (www, dashboard) never
+  carry it; the dashboard reads a client from the route, never from
+  `useOrganization`.
+- `internal`: `true` when the signed-in user has an `MK_*` role (Merkaly staff),
+  in every app, so support sessions inside a client's admin do not count as that
+  client's activity. In each PostHog project, set **Filter out internal and test
+  users** to exclude `internal = true`.
+
+Apps with `auth0.requiresTenant` (admin, store) initialize PostHog only once the
+organization is known: the store has it from SSR, the admin after `/session`, so
+nothing captured while the admin loads. Both properties are registered in the
+`loaded` callback of `posthog.init`, before the initial pageview: the PostHog
+cookie is shared by every `*.merkaly.store` subdomain, so without it the first
+pageview of a store would carry the id of the last store visited. They are
+registered again when the organization or the session changes, and after
+`posthog.reset()` on logout.
+
 **Personal data.** Apps for buyers (the store) set `posthog.maskPersonalData: true`:
 the plugin calls `identify(sub)` with no email nor name, and initializes with
 `mask_all_text`, `mask_all_element_attributes` and session recordings with every
