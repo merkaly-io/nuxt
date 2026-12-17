@@ -72,7 +72,7 @@ defineExpose({ open: openDialog });
       @click="openDialog()">
     <slot :dragging="isOverDropZone" :open="openDialog">
       <div class="dz-message needsclick">
-        <i class="ki-duotone ki-file-up text-primary fs-3x">
+        <i class="ki-duotone ki-file-up text-muted fs-3x">
           <span class="path1" />
           <span class="path2" />
         </i>

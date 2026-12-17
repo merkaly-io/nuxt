@@ -61,7 +61,7 @@ callOnce(async () => {
 
 <template>
   <div class="d-flex gap-3 justify-content-center align-items-center h-100">
-    <BSpinner variant="primary" />
+    <BSpinner class="text-muted" />
     <span v-text="t('loading')" />
   </div>
 </template>

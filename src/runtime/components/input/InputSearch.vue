@@ -22,7 +22,7 @@ watchDebounced(search, () => emit('change'), { debounce: props.debounce }); // o
   <div class="d-flex align-items-center position-relative">
     <BFormInput v-model="search" class="form-control-solid border" :placeholder="t('placeholder')" />
 
-    <FormatIcon class="position-absolute me-3 end-0" mode="regular" name="search" size="4" variant="primary" />
+    <FormatIcon class="position-absolute me-3 end-0" mode="regular" name="search" size="4" variant="muted" />
   </div>
 </template>
 

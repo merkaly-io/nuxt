@@ -151,7 +151,7 @@ const isRequired = computed(() => {
     </template>
 
     <template #spinner="{ loading: isLoading }">
-      <BSpinner v-if="isLoading" class="spinner" variant="primary" />
+      <BSpinner v-if="isLoading" class="spinner text-muted" />
     </template>
 
     <template #no-options="scope">
