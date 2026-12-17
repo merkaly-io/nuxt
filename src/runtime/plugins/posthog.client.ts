@@ -1,5 +1,5 @@
 import posthog from 'posthog-js';
-import { until, watchImmediate } from '@vueuse/core';
+import { until } from '@vueuse/core';
 import { computed, watch } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import { useAuth } from '../composables/useAuth';
@@ -19,7 +19,7 @@ export default defineNuxtPlugin(() => {
 
   const maskPersonalData = $config.merkaly.posthog?.maskPersonalData === true; // on: no email, name nor page text leave the browser
 
-  const { claims } = useAuth();
+  const { claims, isLoading } = useAuth();
   const { id: organization } = useOrganization();
 
   const isStaff = computed(() => { // MK_* roles: Merkaly staff, filtered out as internal in PostHog
@@ -41,10 +41,22 @@ export default defineNuxtPlugin(() => {
     posthog.resetGroups();
   };
 
+  const identifyUser = () => { // signed in: the person, before any event of the session
+    const sub = claims.value?.sub;
+
+    if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
+    if (maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
+
+    posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name });
+  };
+
   const start = () => {
     posthog.init($config.merkaly.posthog.key, {
       api_host: '/phog', // first-party proxy
-      loaded: registerContext, // runs before the initial pageview: it never carries another store's id
+      loaded: () => { // runs before the initial pageview: it carries the store and the person
+        registerContext();
+        identifyUser();
+      },
       ui_host: 'https://us.posthog.com',
       ...(maskPersonalData ? {
         mask_all_element_attributes: true, // autocapture without attributes (hrefs, values)
@@ -55,9 +67,8 @@ export default defineNuxtPlugin(() => {
 
     watch([organization, isStaff], registerContext); // organization switch, login or logout
 
-    watchImmediate(() => claims.value?.sub, (sub, previous) => {
-      if (sub && maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
-      if (sub) return posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name }); // Auth0 id after login
+    watch(() => claims.value?.sub, (sub, previous) => {
+      if (sub) return identifyUser(); // login after the first pageview
 
       if (!previous) return;
 
@@ -66,7 +77,9 @@ export default defineNuxtPlugin(() => {
     });
   };
 
-  if (!$config.merkaly.auth0.requiresTenant) return start();
+  const authResolved = until(isLoading).toBe(false); // session known: signed in or anonymous, before the first event
 
-  until(organization).toBeTruthy().then(start); // tenant apps (admin, store): no event without its store
+  if (!$config.merkaly.auth0.requiresTenant) return void authResolved.then(start);
+
+  authResolved.then(() => until(organization).toBeTruthy()).then(start); // tenant apps (admin, store): no event without its store
 });

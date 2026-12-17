@@ -330,9 +330,13 @@ overrides it at runtime.
 
 **Client plugin.** Initializes `posthog-js` **only in production builds**
 (`nuxt dev` never sends events) with `api_host: '/phog'` and
-`ui_host: 'https://us.posthog.com'`. It identifies the Auth0 user from
-`useAuth().claims` (`identify(sub, { email, name })`) and calls `posthog.reset()` on
-logout. The app can keep using `import posthog from 'posthog-js'` for
+`ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
+(`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
+(`identify(sub, { email, name })`) in the `loaded` callback, before the initial
+pageview, so no event of a signed-in user lands on a person without email. An
+anonymous visitor (store) stays anonymous; on a later login the plugin calls
+`identify` and PostHog merges the earlier events into the person. It calls
+`posthog.reset()` on logout. The app can keep using `import posthog from 'posthog-js'` for
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
