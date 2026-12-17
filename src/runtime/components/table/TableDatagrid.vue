@@ -187,9 +187,9 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
             :disabled="$datagrid.loading"
             class="h-40px w-40px btn-icon border"
             size="sm"
-            variant="active-light-primary"
+            variant="active-light"
             @click="emit('fetch', 'refresh')">
-            <FormatIcon :spin="$datagrid.loading" name="rotate" variant="primary" />
+            <FormatIcon :spin="$datagrid.loading" name="rotate" variant="muted" />
           </BButton>
         </template>
       </div>
@@ -251,7 +251,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
                   size="sm"
                   variant="none"
                   @click="toggleDetails(item)">
-                  <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm" variant="primary" />
+                  <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm" variant="muted" />
                 </BButton>
               </BTd>
 
