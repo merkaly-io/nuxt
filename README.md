@@ -330,9 +330,13 @@ overrides it at runtime.
 
 **Client plugin.** Initializes `posthog-js` **only in production builds**
 (`nuxt dev` never sends events) with `api_host: '/phog'` and
-`ui_host: 'https://us.posthog.com'`. It identifies the Auth0 user from
-`useAuth().claims` (`identify(sub, { email, name })`) and calls `posthog.reset()` on
-logout. The app can keep using `import posthog from 'posthog-js'` for
+`ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
+(`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
+(`identify(sub, { email, name })`) in the `loaded` callback, before the initial
+pageview, so no event of a signed-in user lands on a person without email. An
+anonymous visitor (store) stays anonymous; on a later login the plugin calls
+`identify` and PostHog merges the earlier events into the person. It calls
+`posthog.reset()` on logout. The app can keep using `import posthog from 'posthog-js'` for
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
@@ -363,22 +367,10 @@ pageview of a store would carry the id of the last store visited. They are
 registered again when the organization or the session changes, and after
 `posthog.reset()` on logout.
 
-**Personal data.** Apps for buyers (the store) set `posthog.maskPersonalData: true`:
-the plugin calls `identify(sub)` with no email nor name, and initializes with
-`mask_all_text`, `mask_all_element_attributes` and session recordings with every
-text masked, so autocapture never sends names, addresses or input values (LGPD).
-Default `false` keeps `identify(sub, { email, name })` for the internal apps.
-
-```ts
-export default defineNuxtConfig({
-  merkaly: {
-    posthog: {
-      key: process.env.POSTHOG_KEY,
-      maskPersonalData: true, // buyers: opaque id only
-    },
-  },
-});
-```
+**Personal data.** Every app identifies the signed-in user with email and name,
+buyers included (declared in the www privacy policy). Session recordings keep
+PostHog's defaults, which mask every input, so passwords and card data never
+reach a replay.
 
 **Proxy `/phog/**`.** A Nitro server route, so apps must run as a Node server
 (`node .output/server`), not as static files.

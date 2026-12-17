@@ -72,7 +72,6 @@ export interface MerkalyModuleOptions {
   };
   posthog?: {
     key?: string; // PostHog project key (`phc_...`, US region); empty installs nothing
-    maskPersonalData?: boolean; // true: identify by the Auth0 id only and mask page text (buyer apps, LGPD); defaults to false
   };
   sentry: {
     dsn: string;
@@ -124,7 +123,6 @@ const defaultOptions: MerkalyModuleOptions = {
   },
   posthog: {
     key: '',
-    maskPersonalData: false,
   },
   sentry: {
     dsn: '',
@@ -307,7 +305,6 @@ function configureRuntimeConfig(nuxt: Nuxt, options: MerkalyModuleOptions) {
       plausible: options.plausible,
       posthog: {
         key: options.posthog?.key, // NUXT_PUBLIC_MERKALY_POSTHOG_KEY overrides it at runtime
-        maskPersonalData: options.posthog?.maskPersonalData,
       },
       sentry: {
         dsn: options.sentry.dsn,
