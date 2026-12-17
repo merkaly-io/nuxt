@@ -1,4 +1,5 @@
 import posthog from 'posthog-js';
+import type { CaptureResult } from 'posthog-js';
 import { until } from '@vueuse/core';
 import { computed, watch } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
@@ -39,17 +40,29 @@ export default defineNuxtPlugin(() => {
     posthog.resetGroups();
   };
 
+  const personProperties = () => ({ email: claims.value?.email, name: claims.value?.name });
+
   const identifyUser = () => { // signed in: the person, before any event of the session
     const sub = claims.value?.sub;
 
     if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
 
-    posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name });
+    posthog.identify(sub, personProperties());
+  };
+
+  const withPerson = (event: CaptureResult) => { // the pageview creates the person with email and name, whatever arrives first
+    if (!claims.value?.sub || event.event !== '$pageview') return event;
+
+    event.$set = { ...event.$set, ...personProperties() };
+
+    return event;
   };
 
   const start = () => {
     posthog.init($config.merkaly.posthog.key, {
       api_host: '/phog', // first-party proxy
+      before_send: withPerson,
+      bootstrap: claims.value?.sub ? { distinctID: claims.value.sub, isIdentifiedID: true } : undefined, // first event already on the Auth0 id
       loaded: () => { // runs before the initial pageview: it carries the store and the person
         registerContext();
         identifyUser();
