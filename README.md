@@ -349,6 +349,11 @@ super properties, without passing them to `capture()`:
   client's activity. In each PostHog project, set **Filter out internal and test
   users** to exclude `internal = true`.
 
+The organization is also the PostHog group `organization` (`posthog.group`), so
+insights can count stores instead of people (active stores, store retention).
+Group analytics is a paid add-on: enable it in each project's billing, without
+it PostHog ignores the group. Apps without a tenant reset the groups.
+
 Apps with `auth0.requiresTenant` (admin, store) initialize PostHog only once the
 organization is known: the store has it from SSR, the admin after `/session`, so
 nothing captured while the admin loads. Both properties are registered in the
