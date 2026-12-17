@@ -1,7 +1,7 @@
 import posthog from 'posthog-js';
-import { watchImmediate } from '@vueuse/core';
-import { computed } from '#imports';
-import { defineNuxtPlugin, useRuntimeConfig } from '#app';
+import { until, watchImmediate } from '@vueuse/core';
+import { computed, watch } from '#imports';
+import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import { useAuth } from '../composables/useAuth';
 import { useOrganization } from '../composables/useOrganization';
 
@@ -19,16 +19,6 @@ export default defineNuxtPlugin(() => {
 
   const maskPersonalData = $config.merkaly.posthog?.maskPersonalData === true; // on: no email, name nor page text leave the browser
 
-  posthog.init($config.merkaly.posthog.key, {
-    api_host: '/phog', // first-party proxy
-    ui_host: 'https://us.posthog.com',
-    ...(maskPersonalData ? {
-      mask_all_element_attributes: true, // autocapture without attributes (hrefs, values)
-      mask_all_text: true, // autocapture without element text (names, addresses)
-      session_recording: { maskAllInputs: true, maskTextSelector: '*' }, // replays without any text
-    } : {}),
-  });
-
   const { claims } = useAuth();
   const { id: organization } = useOrganization();
 
@@ -37,21 +27,40 @@ export default defineNuxtPlugin(() => {
     return Boolean(role?.startsWith('MK_'));
   });
 
-  const registerOrganization = () => { // super properties: every event carries the store it belongs to
-    if (organization.value) return posthog.register({ internal: isStaff.value, organization_id: organization.value });
+  const registerContext = () => { // super properties on every event, persisted in the shared *.merkaly.store cookie
+    posthog.register({ internal: isStaff.value }); // every app, dashboard included
 
-    ['internal', 'organization_id'].forEach(name => posthog.unregister(name)); // apps without a tenant (www, dashboard) never tag one
+    if (organization.value) return posthog.register({ organization_id: organization.value }); // the store the event belongs to
+
+    posthog.unregister('organization_id'); // no tenant (www, dashboard): never a stale one from the cookie
   };
 
-  watchImmediate([organization, isStaff], registerOrganization);
+  const start = () => {
+    posthog.init($config.merkaly.posthog.key, {
+      api_host: '/phog', // first-party proxy
+      loaded: registerContext, // runs before the initial pageview: it never carries another store's id
+      ui_host: 'https://us.posthog.com',
+      ...(maskPersonalData ? {
+        mask_all_element_attributes: true, // autocapture without attributes (hrefs, values)
+        mask_all_text: true, // autocapture without element text (names, addresses)
+        session_recording: { maskAllInputs: true, maskTextSelector: '*' }, // replays without any text
+      } : {}),
+    });
 
-  watchImmediate(() => claims.value?.sub, (sub, previous) => {
-    if (sub && maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
-    if (sub) return posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name }); // Auth0 id after login
+    watch([organization, isStaff], registerContext); // organization switch, login or logout
 
-    if (!previous) return;
+    watchImmediate(() => claims.value?.sub, (sub, previous) => {
+      if (sub && maskPersonalData) return posthog.identify(sub); // opaque Auth0 id only
+      if (sub) return posthog.identify(sub, { email: claims.value?.email, name: claims.value?.name }); // Auth0 id after login
 
-    posthog.reset(); // logout: back to an anonymous visitor
-    registerOrganization(); // reset drops super properties, the store is still the same
-  });
+      if (!previous) return;
+
+      posthog.reset(); // logout: back to an anonymous visitor
+      registerContext(); // reset drops super properties, the store is still the same
+    });
+  };
+
+  if (!$config.merkaly.auth0.requiresTenant) return start();
+
+  until(organization).toBeTruthy().then(start); // tenant apps (admin, store): no event without its store
 });
