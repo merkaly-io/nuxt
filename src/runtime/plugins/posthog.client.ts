@@ -32,7 +32,9 @@ export default defineNuxtPlugin(() => {
 
     if (organization.value) {
       posthog.register({ organization_id: organization.value }); // the store the event belongs to
-      return posthog.group('organization', organization.value); // the store as an entity (group analytics add-on)
+      posthog.group('organization', organization.value); // the store as an entity (group analytics add-on)
+
+      return;
     }
 
     posthog.unregister('organization_id'); // no tenant (www, dashboard): never a stale one from the cookie
