@@ -333,7 +333,10 @@ overrides it at runtime.
 `ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
 (`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
 (`identify(sub, { email, name })`) in the `loaded` callback, before the initial
-pageview, so no event of a signed-in user lands on a person without email. An
+pageview. With a session it also bootstraps the Auth0 id as the distinct id and,
+in `before_send`, adds `email` and `name` to the `$set` of every `$pageview`, so
+the person is created with them even when the pageview is ingested before the
+`identify` call: no event of a signed-in user lands on a person without email. An
 anonymous visitor (store) stays anonymous; on a later login the plugin calls
 `identify` and PostHog merges the earlier events into the person. It calls
 `posthog.reset()` on logout. The app can keep using `import posthog from 'posthog-js'` for
