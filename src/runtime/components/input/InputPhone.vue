@@ -44,9 +44,17 @@ const countries = computed(() => {
   const names = new Intl.DisplayNames(props.locale ?? getAppLocale(), { fallback: 'code', type: 'region' });
 
   return getCountries()
-    .map(code => ({ name: names.of(code) ?? code, text: `${toFlag(code)} +${getCountryCallingCode(code)}`, value: code })) // flag and code, the name only sorts
+    .map(code => ({ name: names.of(code) ?? code, text: `${toFlag(code)} +${getCountryCallingCode(code)} ${names.of(code) ?? code}`, value: code })) // names only in the open list
     .sort((a, b) => a.name.localeCompare(b.name));
 });
+
+const selected = computed(() => `${toFlag(country.value)} +${getCountryCallingCode(country.value)}`); // closed select: flag and code only
+
+const selectStyle = computed(() => ({ width: `calc(${selected.value.length}ch + 2.5rem)` })); // fits the code, room for the arrow
+
+const LABEL_SIZES = { lg: { fontSize: '1.25rem', paddingLeft: '1rem' }, sm: { fontSize: '.875rem', paddingLeft: '.5rem' } }; // as .form-select-lg/sm
+
+const labelStyle = computed(() => (props.size ? LABEL_SIZES[props.size] : { fontSize: '1rem', paddingLeft: '.75rem' })); // same font and padding as the select
 
 const isValid = computed(() => Boolean(phone.value) && Boolean(parsePhoneNumberFromString(phone.value)?.isValid()));
 
@@ -103,10 +111,12 @@ defineExpose({ isValid });
         :model-value="country"
         :options="countries"
         autocomplete="tel-country-code"
-        class="flex-grow-0 w-auto pe-4"
-        style="max-width: 8rem"
+        :style="selectStyle"
+        class="country-select flex-grow-0 pe-4"
         @update:model-value="updateCountry"
     />
+
+    <span :style="labelStyle" class="country-label position-absolute top-0 bottom-0 start-0 d-flex align-items-center pe-none text-nowrap" v-text="selected" />
 
     <BFormInput
         :disabled="props.disabled"
@@ -121,3 +131,17 @@ defineExpose({ isValid });
     />
   </BInputGroup>
 </template>
+
+<style lang="scss" scoped>
+.country-select { // its own text hidden: the label shows flag and code, the open list the names
+  color: transparent;
+
+  :deep(option) {
+    color: var(--bs-body-color);
+  }
+}
+
+.country-label {
+  z-index: 6; // above the focused select (5 in .input-group)
+}
+</style>
