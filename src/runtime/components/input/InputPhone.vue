@@ -36,7 +36,7 @@ const countries = computed(() => {
   const names = new Intl.DisplayNames(props.locale ?? getAppLocale(), { fallback: 'code', type: 'region' });
 
   return getCountries()
-    .map(code => ({ name: names.of(code) ?? code, text: `${toFlag(code)} +${getCountryCallingCode(code)} ${names.of(code) ?? code}`, value: code }))
+    .map(code => ({ name: names.of(code) ?? code, text: `${toFlag(code)} +${getCountryCallingCode(code)}`, value: code })) // flag and code, the name only sorts
     .sort((a, b) => a.name.localeCompare(b.name));
 });
 
