@@ -121,7 +121,7 @@ Pick the simplest option that covers the need. No app uses Pinia today (admin dr
 | Simple shared state that must survive SSR → client | **`useState`** |
 | A single-page flow split into components (e.g. checkout steps) | A composable created in the page and passed with **`provide`/`inject`** |
 | A complex domain shared across several routes, with coordinated actions and invariants | **Pinia**, justified in the PR |
-| Data that lives in the api (products, orders, payments, settings) | **Adapters** (`withAdapter` from `@merkaly/nuxt`): not `useFetch`/`useAsyncData` directly, and never copied into a store |
+| Data that lives in the api (products, orders, payments, settings) | **Adapters** (`withAdapter` from `@merkaly-io/nuxt`): not `useFetch`/`useAsyncData` directly, and never copied into a store |
 
 Rules:
 - **Never module-level `ref`/`reactive` in SSR apps** (store, www): on the server it is shared across requests and tenants. Use `useState`, a shared composable (client) or keep it inside the composable.
@@ -135,9 +135,9 @@ Rules:
 
 ## 7. **Naming (apps)**
 
-Applies to admin, store, dashboard and www. `@merkaly/nuxt` keeps its public names (`MK` + `<type>/<Type><Thing>`).
+Applies to admin, store, dashboard and www. `@merkaly-io/nuxt` keeps its public names (`MK` + `<type>/<Type><Thing>`).
 
-- **Folders in singular:** `components/ui/<type>/` (generic primitives), `components/<domain>/` (business pieces, same namespace as `@merkaly/api`: `order/sale/`, `finance/payment/`), `components/base/` (the app shell, prefix `Base`; no `.components/` anywhere inside `components/**`, that folder is only for pages: shell pieces go to their type folder, e.g. `ui/dropdown/DropdownTheme.vue`), `pages/<route>/.components/` (private to one page).
+- **Folders in singular:** `components/ui/<type>/` (generic primitives), `components/<domain>/` (business pieces, same namespace as `@merkaly-io/api`: `order/sale/`, `finance/payment/`), `components/base/` (the app shell, prefix `Base`; no `.components/` anywhere inside `components/**`, that folder is only for pages: shell pieces go to their type folder, e.g. `ui/dropdown/DropdownTheme.vue`), `pages/<route>/.components/` (private to one page).
 - **A file starts with its folder's last segment**, so Nuxt doesn't repeat it and the template name equals the file: `order/sale/SaleStatusBadge.vue` → `<OrderSaleStatusBadge>`, `ui/button/ButtonSubmit.vue` → `<UiButtonSubmit>`.
 - **Thing + type suffix** from a closed list: `Card`, `Item` (row in a list), `List`/`Grid`, `Modal`, `Form`, `Fields`, `Section`, `Badge`, `Button`, `Select`, `Dropdown`, `Step`. No `Box`/`Line` synonyms.
 - **Singular for one entity, plural only for collections** (`MemberRoleModal`, `MembersCard`); no verbs as suffix (`WithdrawalModal`).

@@ -65,6 +65,6 @@ export default function validateRuntimeConfig() { // Nitro plugin, defineNitroPl
   const issues = getRuntimeConfigIssues(useRuntimeConfig().public.merkaly ?? {});
 
   if (issues.length) {
-    throw new Error(`[@merkaly/nuxt] Invalid runtime config, the server will not start:\n  - ${issues.join('\n  - ')}`); // loud at boot instead of a broken proxy later
+    throw new Error(`[@merkaly-io/nuxt] Invalid runtime config, the server will not start:\n  - ${issues.join('\n  - ')}`); // loud at boot instead of a broken proxy later
   }
 }

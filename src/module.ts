@@ -86,7 +86,7 @@ export interface MerkalyModuleOptions {
   };
 }
 
-const MODULE_NAME = '@merkaly/nuxt';
+const MODULE_NAME = '@merkaly-io/nuxt';
 const MERKALY_ORG = 'merkaly';
 const PLAUSIBLE_API_HOST = 'https://analytics.merkaly.io';
 const FONT_AWESOME_KIT_URL = 'https://kit.fontawesome.com/55a4b2f4e1.js';
@@ -386,7 +386,7 @@ function configureVite(nuxt: Nuxt, options: MerkalyModuleOptions) {
     optimizeDeps: {
       include: [ // deps found at runtime reload Vite and break lazy routes; globs expand against the package exports
         '@brazilian-utils/brazilian-utils', // MKInputCpf, MKInputCep; also imported by the apps
-        '@merkaly/api/**',
+        '@merkaly-io/api/**',
         '@vueuse/integrations/useChangeCase', // shipped with change-case, used by the apps
         'class-transformer',
         'class-validator',
