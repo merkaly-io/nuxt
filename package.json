@@ -1,12 +1,12 @@
 {
-  "name": "@merkaly/nuxt",
+  "name": "@merkaly-io/nuxt",
   "version": "0.0.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/merkaly-io/nuxt.git"
   },
   "publishConfig": {
-    "access": "public"
+    "registry": "https://npm.pkg.github.com"
   },
   "license": "MIT",
   "type": "module",

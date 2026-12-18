@@ -1,4 +1,4 @@
-# @merkaly/nuxt
+# @merkaly-io/nuxt
 
 [![npm version][npm-version-src]][npm-version-href]
 [![npm downloads][npm-downloads-src]][npm-downloads-href]
@@ -126,10 +126,10 @@ const { meta } = useAuth(); // /me meta, typed by MerkalyUserMeta (e.g. meta.val
 `data` and `meta` are typed with interfaces exported by the package, empty by default. Each app extends them once with its own contracts (module augmentation, no generics at call sites), e.g. in `app/types/merkaly.d.ts`:
 
 ```ts
-import type { AccountAuthProfile } from '@merkaly/api/account/auth';
-import type { SettingsOrganizationProfileResponse } from '@merkaly/api/settings/organization';
+import type { AccountAuthProfile } from '@merkaly-io/api/account/auth';
+import type { SettingsOrganizationProfileResponse } from '@merkaly-io/api/settings/organization';
 
-declare module '@merkaly/nuxt' {
+declare module '@merkaly-io/nuxt' {
   interface MerkalyOrganization extends SettingsOrganizationProfileResponse {}
   interface MerkalyUser extends AccountAuthProfile {}
   interface MerkalyUserMeta extends AccountAuthProfileMeta {} // useAuth().meta
@@ -263,7 +263,7 @@ if (response?.ok && response.body) {
 
 ## Dev pre-bundling (`vite.optimizeDeps.include`)
 
-The module pre-bundles the shared deps up front: `@brazilian-utils/brazilian-utils`, every `@merkaly/api` entry,
+The module pre-bundles the shared deps up front: `@brazilian-utils/brazilian-utils`, every `@merkaly-io/api` entry,
 every `bootstrap-vue-next` component and composable (trailing globs expand
 against the package `exports`), `@vueuse/integrations/useChangeCase`,
 `class-transformer`, `class-validator`, `posthog-js` (with or without a PostHog
