@@ -3,19 +3,18 @@ import { reactive, useConsent, watch } from '#imports';
 import { useI18n } from 'vue-i18n';
 import type { ConsentChoice } from '../../composables/useConsent';
 
-// Mounted by MKConsent: per category choice, opened by the banner or by useConsent().openPreferences()
-const { acceptAll, ads, analytics, decided, isPreferencesOpen, savePreferences } = useConsent();
+// MKConsentModal, mounted by MKConsentBanner: the choice, opened by the banner or by useConsent().openPreferences()
+const { acceptAll, ads, decided, isPreferencesOpen, savePreferences } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
 
-const choice = reactive<ConsentChoice>({ analytics: false, ads: false });
+const choice = reactive<ConsentChoice>({ ads: false });
 
-const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['analytics', 'ads'];
+const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['ads'];
 
 watch(isPreferencesOpen, (open) => { // every opening starts from the saved choice
   if (!open) return;
 
-  choice.analytics = decided.value ? analytics.value : true; // undecided: every category on by default
-  choice.ads = decided.value ? ads.value : true;
+  choice.ads = decided.value ? ads.value : true; // undecided: on by default
 });
 </script>
 
@@ -58,16 +57,12 @@ watch(isPreferencesOpen, (open) => { // every opening starts from the saved choi
   "en": {
     "acceptAll": "Accept all",
     "ads": {
-      "description": "Show ads and measure their performance. They may be set by advertising partners.",
-      "title": "Advertising"
+      "description": "Ads chosen from your interests (Google AdSense). Without this consent you still see ads, but non-personalized ones, which only use cookies to limit how often they show, measure them and prevent fraud.",
+      "title": "Personalized ads"
     },
-    "analytics": {
-      "description": "Help us understand how the site is used (pages visited, clicks) to improve it.",
-      "title": "Analytics"
-    },
-    "intro": "Choose which optional cookies we may use. You can change this at any time.",
+    "intro": "Ads always show in free plan stores. Here you choose whether they may be personalized. You can change this at any time.",
     "necessary": {
-      "description": "Required for the site to work: session, security and remembering this choice. Always on.",
+      "description": "Needed for the site to work: session, security, audience measurement (visit statistics) and remembering this choice. Always on.",
       "title": "Necessary"
     },
     "save": "Save",
@@ -76,16 +71,12 @@ watch(isPreferencesOpen, (open) => { // every opening starts from the saved choi
   "es": {
     "acceptAll": "Aceptar todo",
     "ads": {
-      "description": "Mostrar anuncios y medir su rendimiento. Pueden ser definidas por socios de publicidad.",
-      "title": "Publicidad"
+      "description": "Anuncios elegidos según tus intereses (Google AdSense). Sin este permiso igual ves anuncios, pero no personalizados, que solo usan cookies para limitar cuántas veces aparecen, medirlos y prevenir fraude.",
+      "title": "Anuncios personalizados"
     },
-    "analytics": {
-      "description": "Nos ayudan a entender cómo se usa el sitio (páginas visitadas, clics) para mejorarlo.",
-      "title": "Análisis"
-    },
-    "intro": "Elige qué cookies opcionales podemos usar. Puedes cambiarlo cuando quieras.",
+    "intro": "Los anuncios siempre aparecen en las tiendas del plan gratuito. Aquí eliges si pueden ser personalizados. Puedes cambiarlo cuando quieras.",
     "necessary": {
-      "description": "Necesarias para que el sitio funcione: sesión, seguridad y recordar esta elección. Siempre activas.",
+      "description": "Necesarias para que el sitio funcione: sesión, seguridad, medición de audiencia (estadísticas de visitas) y recordar esta elección. Siempre activas.",
       "title": "Necesarias"
     },
     "save": "Guardar",
@@ -94,16 +85,12 @@ watch(isPreferencesOpen, (open) => { // every opening starts from the saved choi
   "pt": {
     "acceptAll": "Aceitar tudo",
     "ads": {
-      "description": "Exibir anúncios e medir o desempenho deles. Podem ser definidos por parceiros de publicidade.",
-      "title": "Publicidade"
+      "description": "Anúncios escolhidos pelos seus interesses (Google AdSense). Sem este aceite você continua vendo anúncios, mas não personalizados, que só usam cookies para limitar quantas vezes aparecem, medi-los e prevenir fraudes.",
+      "title": "Anúncios personalizados"
     },
-    "analytics": {
-      "description": "Nos ajudam a entender como o site é usado (páginas visitadas, cliques) para melhorá-lo.",
-      "title": "Análise"
-    },
-    "intro": "Escolha quais cookies opcionais podemos usar. Você pode mudar isso quando quiser.",
+    "intro": "Os anúncios sempre aparecem nas lojas do plano gratuito. Aqui você escolhe se eles podem ser personalizados. Você pode mudar isso quando quiser.",
     "necessary": {
-      "description": "Necessários para o site funcionar: sessão, segurança e lembrar esta escolha. Sempre ativos.",
+      "description": "Necessários para o site funcionar: sessão, segurança, medição de audiência (estatísticas de visitas) e lembrar esta escolha. Sempre ativos.",
       "title": "Necessários"
     },
     "save": "Salvar",

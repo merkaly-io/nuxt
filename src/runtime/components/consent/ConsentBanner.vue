@@ -1,15 +1,19 @@
 <script lang="ts" setup>
-import { useConsent } from '#imports';
+import { computed, useConsent, useNuxtApp, useRuntimeConfig } from '#imports';
 import { useI18n } from 'vue-i18n';
-import ConsentPreferences from './consent/ConsentPreferences.vue';
+import ConsentModal from './ConsentModal.vue';
 
-// Mounted once per app: floating cookie bar until the visitor decides, plus the preferences modal
-const props = defineProps({
-  policyUrl: { type: String, required: true }, // the app's cookie or privacy policy
-});
-
+// MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides, plus MKConsentModal
 const { acceptAll, decided, openPreferences, rejectOptional } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
+const { public: $config } = useRuntimeConfig();
+const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string }; // only with i18n
+
+const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or an absolute URL
+  const url = $config.merkaly.consent?.policyUrl || '/cookies';
+
+  return url.startsWith('/') && $localePath ? $localePath(url) : url; // prefix strategy: /pt/...
+});
 </script>
 
 <template>
@@ -18,7 +22,7 @@ const { t } = useI18n({ useScope: 'local' });
       <p class="small mb-0 flex-grow-1">
         <span v-text="t('message')" />
 
-        <NuxtLink :to="props.policyUrl" class="ms-1">
+        <NuxtLink :to="policyLink" class="ms-1">
           <span v-text="t('policy')" />
         </NuxtLink>
       </p>
@@ -38,7 +42,7 @@ const { t } = useI18n({ useScope: 'local' });
       </div>
     </div>
 
-    <ConsentPreferences />
+    <ConsentModal />
   </ClientOnly>
 </template>
 
@@ -47,21 +51,21 @@ const { t } = useI18n({ useScope: 'local' });
   "en": {
     "acceptAll": "Accept all",
     "customize": "Customize",
-    "message": "We use necessary cookies to run this site and, with your consent, analytics and advertising cookies.",
+    "message": "We use necessary and audience measurement cookies. With your consent, ads can also be personalized; without it, any ads shown are non-personalized.",
     "policy": "Cookie policy",
     "reject": "Reject"
   },
   "es": {
     "acceptAll": "Aceptar todo",
     "customize": "Personalizar",
-    "message": "Usamos cookies necesarias para que el sitio funcione y, con tu permiso, cookies de análisis y publicidad.",
+    "message": "Usamos cookies necesarias y de medición de audiencia. Con tu permiso, los anuncios también pueden ser personalizados; sin él, los anuncios que se muestren serán no personalizados.",
     "policy": "Política de cookies",
     "reject": "Rechazar"
   },
   "pt": {
     "acceptAll": "Aceitar tudo",
     "customize": "Personalizar",
-    "message": "Usamos cookies necessários para o site funcionar e, com o seu aceite, cookies de análise e publicidade.",
+    "message": "Usamos cookies necessários e de medição de audiência. Com o seu aceite, os anúncios também podem ser personalizados; sem ele, os anúncios exibidos são não personalizados.",
     "policy": "Política de cookies",
     "reject": "Rejeitar"
   }
