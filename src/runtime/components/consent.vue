@@ -3,7 +3,7 @@ import { useConsent } from '#imports';
 import { useI18n } from 'vue-i18n';
 import ConsentPreferences from './consent/ConsentPreferences.vue';
 
-// Mounted once per app: cookie banner until the visitor decides, plus the preferences modal
+// Mounted once per app: floating cookie card until the visitor decides, plus the preferences modal
 const props = defineProps({
   policyUrl: { type: String, required: true }, // the app's cookie or privacy policy
 });
@@ -14,30 +14,28 @@ const { t } = useI18n({ useScope: 'local' });
 
 <template>
   <ClientOnly>
-    <div v-if="!decided" class="fixed-bottom bg-body text-body border-top shadow-lg">
-      <BContainer class="d-flex flex-column flex-lg-row align-items-lg-center gap-3 py-3">
-        <p class="small mb-0 flex-grow-1">
-          <span v-text="t('message')" />
+    <div v-if="!decided" class="position-fixed bottom-0 start-0 m-3 p-3 bg-body text-body border rounded-3 shadow-lg" style="width: calc(100% - 2rem); max-width: 24rem; z-index: 1045">
+      <p class="small mb-3">
+        <span v-text="t('message')" />
 
-          <NuxtLink :to="props.policyUrl" class="ms-1">
-            <span v-text="t('policy')" />
-          </NuxtLink>
-        </p>
+        <NuxtLink :to="props.policyUrl" class="ms-1">
+          <span v-text="t('policy')" />
+        </NuxtLink>
+      </p>
 
-        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-          <BButton size="sm" variant="link" @click="openPreferences">
-            <span v-text="t('customize')" />
-          </BButton>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <BButton class="px-0 me-auto" size="sm" variant="link" @click="openPreferences">
+          <span v-text="t('customize')" />
+        </BButton>
 
-          <BButton size="sm" variant="outline-secondary" @click="rejectOptional">
-            <span v-text="t('reject')" />
-          </BButton>
+        <BButton size="sm" variant="outline-secondary" @click="rejectOptional">
+          <span v-text="t('reject')" />
+        </BButton>
 
-          <BButton size="sm" variant="primary" @click="acceptAll">
-            <span v-text="t('acceptAll')" />
-          </BButton>
-        </div>
-      </BContainer>
+        <BButton size="sm" variant="primary" @click="acceptAll">
+          <span v-text="t('acceptAll')" />
+        </BButton>
+      </div>
     </div>
 
     <ConsentPreferences />
