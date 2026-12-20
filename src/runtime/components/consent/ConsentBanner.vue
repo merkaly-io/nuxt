@@ -1,16 +1,30 @@
 <script lang="ts" setup>
-import { computed, useConsent, useNuxtApp, useRuntimeConfig } from '#imports';
+import { computed, defineAsyncComponent, markRaw, useConsent, useNuxtApp, useRuntimeConfig, watch } from '#imports';
+import { useModal } from 'bootstrap-vue-next';
 import { useI18n } from 'vue-i18n';
-import ConsentModal from './ConsentModal.vue';
 
-// MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides, plus MKConsentModal
-const { acceptAll, decided, openPreferences, rejectOptional } = useConsent();
+// MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides; opens MKConsentModal on demand
+const { acceptAll, decided, isPreferencesOpen, openPreferences, rejectOptional } = useConsent();
+const $modal = useModal();
+
+const ConsentModal = markRaw(defineAsyncComponent(() => import('./ConsentModal.vue'))); // chunk downloaded on the first open
+
+let modal: ReturnType<typeof $modal.create> | undefined;
+
+watch(isPreferencesOpen, (open) => { // openPreferences() from the banner or any footer link
+  if (!open) return void modal?.hide();
+
+  modal = $modal.create({ component: ConsentModal, onHidden: () => { isPreferencesOpen.value = false; void modal?.destroy(); } });
+  void modal.show();
+});
 const { t } = useI18n({ useScope: 'local' });
 const { public: $config } = useRuntimeConfig();
 const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string }; // only with i18n
 
-const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or an absolute URL
-  const url = $config.merkaly.consent?.policyUrl || '/cookies';
+const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or an absolute URL; unset: no link
+  const url = $config.merkaly.consent?.policyUrl;
+
+  if (!url) return '';
 
   return url.startsWith('/') && $localePath ? $localePath(url) : url; // prefix strategy: /pt/...
 });
@@ -22,7 +36,7 @@ const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or
       <p class="small mb-0 flex-grow-1">
         <span v-text="t('message')" />
 
-        <NuxtLink :to="policyLink" class="ms-1">
+        <NuxtLink v-if="policyLink" :to="policyLink" class="ms-1">
           <span v-text="t('policy')" />
         </NuxtLink>
       </p>
@@ -42,7 +56,6 @@ const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or
       </div>
     </div>
 
-    <ConsentModal />
   </ClientOnly>
 </template>
 

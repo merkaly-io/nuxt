@@ -1,25 +1,19 @@
 <script lang="ts" setup>
-import { reactive, useConsent, watch } from '#imports';
+import { reactive, useConsent } from '#imports';
 import { useI18n } from 'vue-i18n';
 import type { ConsentChoice } from '../../composables/useConsent';
 
-// MKConsentModal, mounted by MKConsentBanner: the choice, opened by the banner or by useConsent().openPreferences()
-const { acceptAll, ads, decided, isPreferencesOpen, savePreferences } = useConsent();
+// MKConsentModal, created by MKConsentBanner with useModal (async chunk); modelValue comes from the orchestrator
+const { acceptAll, ads, decided, savePreferences } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
 
-const choice = reactive<ConsentChoice>({ ads: false });
+const choice = reactive<ConsentChoice>({ ads: decided.value ? ads.value : true }); // created on every opening: saved choice, or on by default
 
 const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['ads'];
-
-watch(isPreferencesOpen, (open) => { // every opening starts from the saved choice
-  if (!open) return;
-
-  choice.ads = decided.value ? ads.value : true; // undecided: on by default
-});
 </script>
 
 <template>
-  <BModal v-model="isPreferencesOpen" :title="t('title')" centered>
+  <BModal :title="t('title')" centered>
     <p class="small text-body-secondary" v-text="t('intro')" />
 
     <div class="border rounded p-3 mb-3">
