@@ -4,6 +4,7 @@ import { until } from '@vueuse/core';
 import { computed, watch } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import { useAuth } from '../composables/useAuth';
+import { useConsent } from '../composables/useConsent';
 import { useOrganization } from '../composables/useOrganization';
 
 const AUTHORIZATION_CLAIM = 'https://merka.ly/authorization'; // roles claim the Auth0 Action adds to the ID token
@@ -20,6 +21,7 @@ export default defineNuxtPlugin(() => {
 
   const { claims, isLoading } = useAuth();
   const { id: organization } = useOrganization();
+  const { analytics } = useConsent(); // LGPD: nothing loads or captures without the analytics consent
 
   const isStaff = computed(() => { // MK_* roles: Merkaly staff, filtered out as internal in PostHog
     const [role] = (claims.value?.[AUTHORIZATION_CLAIM] as { roles?: string[] } | undefined)?.roles ?? []; // one role per user
@@ -70,9 +72,11 @@ export default defineNuxtPlugin(() => {
       ui_host: 'https://us.posthog.com',
     });
 
-    watch([organization, isStaff], registerContext); // organization switch, login or logout
+    watch([organization, isStaff], () => analytics.value && registerContext()); // organization switch, login or logout
 
     watch(() => claims.value?.sub, (sub, previous) => {
+      if (!analytics.value) return; // revoked: reset would clear the opt-out
+
       if (sub) return identifyUser(); // login after the first pageview
 
       if (!previous) return;
@@ -82,9 +86,33 @@ export default defineNuxtPlugin(() => {
     });
   };
 
+  let isStarted = false;
+
+  const grantAnalytics = () => {
+    if (!isStarted) {
+      isStarted = true;
+      start();
+    }
+
+    if (!posthog.has_opted_out_capturing()) return;
+
+    posthog.opt_in_capturing(); // granted again, or an opt-out persisted by an earlier visit
+    registerContext(); // the revoke reset dropped them
+    identifyUser();
+  };
+
+  const revokeAnalytics = () => {
+    if (!isStarted) return; // never initialized: nothing to stop
+
+    posthog.reset(); // drops the visitor id and super properties; it also clears consent, so it goes first
+    posthog.opt_out_capturing();
+  };
+
+  const followConsent = () => watch(analytics, granted => (granted ? grantAnalytics() : revokeAnalytics()), { immediate: true });
+
   const authResolved = until(isLoading).toBe(false); // session known: signed in or anonymous, before the first event
 
-  if (!$config.merkaly.auth0.requiresTenant) return void authResolved.then(start);
+  if (!$config.merkaly.auth0.requiresTenant) return void authResolved.then(followConsent);
 
-  authResolved.then(() => until(organization).toBeTruthy()).then(start); // tenant apps (admin, store): no event without its store
+  authResolved.then(() => until(organization).toBeTruthy()).then(followConsent); // tenant apps (admin, store): no event without its store
 });
