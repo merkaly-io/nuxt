@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { ConsentChoice } from '../../composables/useConsent';
 
 // Mounted by MKConsent: per category choice, opened by the banner or by useConsent().openPreferences()
-const { acceptAll, ads, analytics, isPreferencesOpen, savePreferences } = useConsent();
+const { acceptAll, ads, analytics, decided, isPreferencesOpen, savePreferences } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
 
 const choice = reactive<ConsentChoice>({ analytics: false, ads: false });
@@ -14,8 +14,8 @@ const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['analytics', 'ads'];
 watch(isPreferencesOpen, (open) => { // every opening starts from the saved choice
   if (!open) return;
 
-  choice.analytics = analytics.value;
-  choice.ads = ads.value;
+  choice.analytics = decided.value ? analytics.value : true; // undecided: every category on by default
+  choice.ads = decided.value ? ads.value : true;
 });
 </script>
 

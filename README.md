@@ -429,12 +429,14 @@ Every call writes the cookie with the current date in `at` and closes the modal.
 `app.vue`, next to `MKApp`). Rendered on the client only (no hydration
 mismatch):
 
-- a floating card in the bottom left corner (full width minus margins on phones,
-  up to 24rem) while `decided` is `false`: short text, a link to
+- a floating bar centered at the bottom, 1rem away from the edges (up to 1140px
+  wide) while `decided` is `false`: short text, a link to
   `policy-url`, and the buttons **Aceitar tudo**, **Rejeitar** (necessary only)
   and **Personalizar**;
 - a `BModal` with three categories: **Necessários** (always on, disabled),
-  **Análise** and **Publicidade**, with **Salvar** and **Aceitar tudo**.
+  **Análise** and **Publicidade**, with **Salvar** and **Aceitar tudo**. Before
+  any choice every category comes switched on; once saved, it opens with the
+  saved choice.
 
 Plain Bootstrap 5 classes (`position-fixed`, `bg-body`, `border`, `rounded-3`, `shadow-lg`, buttons
 `primary`, `outline-secondary`, `link`), so it follows the theme of each app.
