@@ -17,7 +17,7 @@ A Nuxt module that provides Auth0 authentication integration and API utilities f
 - 🔧 &nbsp;**TypeScript Support** - Full TypeScript definitions included
 - 📦 &nbsp;**Bootstrap Vue Next** - Integrated Bootstrap Vue Next components
 - 🎨 &nbsp;**VueUse Integration** - Includes @vueuse/core, @vueuse/components, and more
-- 🍪 &nbsp;**Cookie consent (LGPD)** - `useConsent()` and `<MKConsent>`, PostHog only with consent
+- 🍪 &nbsp;**Cookie consent (LGPD)** - `useConsent()`, `<MKConsentBanner>` and `<MKConsentModal>`, personalized ads only with consent
 
 ## Quick Setup
 
@@ -330,8 +330,7 @@ Without a key nothing is installed: no plugin, no proxy route and no
 overrides it at runtime.
 
 **Client plugin.** Initializes `posthog-js` **only in production builds**
-(`nuxt dev` never sends events) and **only with the analytics consent**
-(see [Cookie consent](#cookie-consent-lgpd)), with `api_host: '/phog'` and
+(`nuxt dev` never sends events), without session recording, with `api_host: '/phog'` and
 `ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
 (`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
 (`identify(sub, { email, name })`) in the `loaded` callback, before the initial
@@ -399,13 +398,16 @@ path keeps events flowing.
 ## Cookie consent (LGPD)
 
 One consent state for every app, stored in the `merkaly_consent` cookie of the
-current host. Nothing optional (analytics, ads) runs before the visitor decides.
+current host. PostHog is audience measurement (merchants see their active
+users) and runs without consent, on legitimate interest. Ads are not optional
+where an app shows them (Free stores pay with them): `ads` only decides
+whether they are personalized.
 
 **Cookie.** `merkaly_consent`, path `/`, `SameSite=Lax`, 12 months, per host
 (each store domain asks on its own). The value is JSON:
 
 ```json
-{ "v": 1, "analytics": true, "ads": false, "at": "2026-12-19T12:00:00.000Z" }
+{ "v": 1, "ads": false, "at": "2026-12-20T12:00:00.000Z" }
 ```
 
 A cookie with another `v` counts as not decided, so raising `CONSENT_VERSION`
@@ -416,40 +418,43 @@ A cookie with another `v` counts as not decided, so raising `CONSENT_VERSION`
 | Member | Type | Notes |
 |---|---|---|
 | `decided` | `ComputedRef<boolean>` | `false` without a cookie of the current version (SSR included) |
-| `analytics` | `ComputedRef<boolean>` | product analytics (PostHog) |
-| `ads` | `ComputedRef<boolean>` | advertising (AdSense) |
-| `acceptAll()` | `() => void` | analytics and ads on |
-| `rejectOptional()` | `() => void` | necessary cookies only |
-| `savePreferences(choice)` | `({ analytics, ads }) => void` | per category choice |
-| `openPreferences()` | `() => void` | opens the preferences modal of `MKConsent` (revocation) |
+| `ads` | `ComputedRef<boolean>` | personalized ads (AdSense); `false` = non-personalized ads |
+| `acceptAll()` | `() => void` | personalized ads on |
+| `rejectOptional()` | `() => void` | non-personalized ads |
+| `savePreferences(choice)` | `({ ads }) => void` | modal choice |
+| `openPreferences()` | `() => void` | opens `MKConsentModal` (revocation) |
 
 Every call writes the cookie with the current date in `at` and closes the modal.
 
-**`<MKConsent policy-url="...">`.** Mount it once per app (for example in
-`app.vue`, next to `MKApp`). Rendered on the client only (no hydration
-mismatch):
+**`<MKConsentBanner>`** (`components/consent/ConsentBanner.vue`) mounts
+**`<MKConsentModal>`** (`components/consent/ConsentModal.vue`) inside it, and
+**MKApp mounts the banner itself**: apps add no tag, only the module option:
+
+```ts
+merkaly: {
+  consent: {
+    enabled: true, // default; false: no banner (ads stay non-personalized)
+    policyUrl: '/legal/cookies', // default '/cookies'; an app path (localized with i18n) or an absolute URL
+  },
+}
+```
+
+`NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL` overrides the URL at runtime. Rendered
+on the client only (no hydration mismatch):
 
 - a floating bar centered at the bottom, 1rem away from the edges (up to 1140px
   wide) while `decided` is `false`: short text, a link to
-  `policy-url`, and the buttons **Aceitar tudo**, **Rejeitar** (necessary only)
+  `policyUrl`, and the buttons **Aceitar tudo**, **Rejeitar** (non-personalized ads)
   and **Personalizar**;
-- a `BModal` with three categories: **Necessários** (always on, disabled),
-  **Análise** and **Publicidade**, with **Salvar** and **Aceitar tudo**. Before
-  any choice every category comes switched on; once saved, it opens with the
-  saved choice.
+- a `BModal` with two categories: **Necessários** (always on, disabled; session,
+  security, audience measurement) and **Anúncios personalizados**, with
+  **Salvar** and **Aceitar tudo**. Before any choice the ads switch comes on;
+  once saved, it opens with the saved choice.
 
 Plain Bootstrap 5 classes (`position-fixed`, `bg-body`, `border`, `rounded-3`, `shadow-lg`, buttons
 `primary`, `outline-secondary`, `link`), so it follows the theme of each app.
 Texts in pt, es and en ship with the component (local i18n), the app adds no
 keys.
-
-```vue
-<template>
-  <MKApp />
-
-  <MKConsent policy-url="/legal/cookies" />
-</template>
-```
 
 In the footer, a link that reopens the choice:
 
@@ -465,23 +470,19 @@ const { openPreferences } = useConsent();
 </template>
 ```
 
-Gate third-party scripts on the category, for example ads:
+Ads always load where the app shows them; without `ads` ask AdSense for
+non-personalized ads before the script loads:
 
-```vue
-<script lang="ts" setup>
+```ts
 const { ads } = useConsent();
-</script>
 
-<template>
-  <GAdsense v-if="ads" />
-</template>
+(window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = ads.value ? 0 : 1;
 ```
 
-**PostHog.** The plugin waits for `analytics`: no `posthog.init` (and no
-PostHog cookie) until it is `true`. Granted later, it initializes at that
-moment. Revoked, it calls `posthog.reset()` and then
-`posthog.opt_out_capturing()` (reset clears the consent, so it goes first).
-Granted again on the same page, it opts back in and registers the context again.
+**PostHog.** Not gated by the consent: it is audience measurement on
+legitimate interest (LGPD art. 7, IX), declared in the privacy and cookie
+policies. Session recording stays off. Discarding client IPs is a setting of
+each PostHog project.
 
 ## Notifications and modals
 
