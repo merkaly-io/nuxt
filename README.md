@@ -17,6 +17,7 @@ A Nuxt module that provides Auth0 authentication integration and API utilities f
 - 🔧 &nbsp;**TypeScript Support** - Full TypeScript definitions included
 - 📦 &nbsp;**Bootstrap Vue Next** - Integrated Bootstrap Vue Next components
 - 🎨 &nbsp;**VueUse Integration** - Includes @vueuse/core, @vueuse/components, and more
+- 🍪 &nbsp;**Cookie consent (LGPD)** - `useConsent()` and `<MKConsent>`, PostHog only with consent
 
 ## Quick Setup
 
@@ -329,7 +330,8 @@ Without a key nothing is installed: no plugin, no proxy route and no
 overrides it at runtime.
 
 **Client plugin.** Initializes `posthog-js` **only in production builds**
-(`nuxt dev` never sends events) with `api_host: '/phog'` and
+(`nuxt dev` never sends events) and **only with the analytics consent**
+(see [Cookie consent](#cookie-consent-lgpd)), with `api_host: '/phog'` and
 `ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
 (`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
 (`identify(sub, { email, name })`) in the `loaded` callback, before the initial
@@ -393,6 +395,90 @@ reach a replay.
 The path is `/phog` because ad blockers drop requests to paths such as
 `/posthog`, `/analytics`, `/tracking` or `/telemetry`; a first-party, neutral
 path keeps events flowing.
+
+## Cookie consent (LGPD)
+
+One consent state for every app, stored in the `merkaly_consent` cookie of the
+current host. Nothing optional (analytics, ads) runs before the visitor decides.
+
+**Cookie.** `merkaly_consent`, path `/`, `SameSite=Lax`, 12 months, per host
+(each store domain asks on its own). The value is JSON:
+
+```json
+{ "v": 1, "analytics": true, "ads": false, "at": "2026-12-19T12:00:00.000Z" }
+```
+
+A cookie with another `v` counts as not decided, so raising `CONSENT_VERSION`
+(`src/runtime/composables/useConsent.ts`) asks every visitor again.
+
+**`useConsent()`** (auto-imported, global state, SSR-safe):
+
+| Member | Type | Notes |
+|---|---|---|
+| `decided` | `ComputedRef<boolean>` | `false` without a cookie of the current version (SSR included) |
+| `analytics` | `ComputedRef<boolean>` | product analytics (PostHog) |
+| `ads` | `ComputedRef<boolean>` | advertising (AdSense) |
+| `acceptAll()` | `() => void` | analytics and ads on |
+| `rejectOptional()` | `() => void` | necessary cookies only |
+| `savePreferences(choice)` | `({ analytics, ads }) => void` | per category choice |
+| `openPreferences()` | `() => void` | opens the preferences modal of `MKConsent` (revocation) |
+
+Every call writes the cookie with the current date in `at` and closes the modal.
+
+**`<MKConsent policy-url="...">`.** Mount it once per app (for example in
+`app.vue`, next to `MKApp`). Rendered on the client only (no hydration
+mismatch):
+
+- a banner fixed at the bottom while `decided` is `false`: short text, a link to
+  `policy-url`, and the buttons **Aceitar tudo**, **Rejeitar** (necessary only)
+  and **Personalizar**;
+- a `BModal` with three categories: **Necessários** (always on, disabled),
+  **Análise** and **Publicidade**, with **Salvar** and **Aceitar tudo**.
+
+Plain Bootstrap 5 classes (`fixed-bottom`, `bg-body`, `border-top`, buttons
+`primary`, `outline-secondary`, `link`), so it follows the theme of each app.
+Texts in pt, es and en ship with the component (local i18n), the app adds no
+keys.
+
+```vue
+<template>
+  <MKApp />
+
+  <MKConsent policy-url="/legal/cookies" />
+</template>
+```
+
+In the footer, a link that reopens the choice:
+
+```vue
+<script lang="ts" setup>
+const { openPreferences } = useConsent();
+</script>
+
+<template>
+  <BLink @click="openPreferences">
+    <span v-text="$t('footer.cookies')" />
+  </BLink>
+</template>
+```
+
+Gate third-party scripts on the category, for example ads:
+
+```vue
+<script lang="ts" setup>
+const { ads } = useConsent();
+</script>
+
+<template>
+  <GAdsense v-if="ads" />
+</template>
+```
+
+**PostHog.** The plugin waits for `analytics`: no `posthog.init` (and no
+PostHog cookie) until it is `true`. Granted later, it initializes at that
+moment. Revoked, it calls `posthog.reset()` and then
+`posthog.opt_out_capturing()` (reset clears the consent, so it goes first).
+Granted again on the same page, it opts back in and registers the context again.
 
 ## Notifications and modals
 
