@@ -434,13 +434,15 @@ Every call writes the cookie with the current date in `at` and closes the modal.
 merkaly: {
   consent: {
     enabled: true, // default; false: no banner (ads stay non-personalized)
-    policyUrl: '/legal/cookies', // default '/cookies'; an app path (localized with i18n) or an absolute URL
+    policyUrl: '/legal/cookies', // required, no default (a warning in the build); an app path (localized with i18n) or an absolute URL
   },
 }
 ```
 
-`NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL` overrides the URL at runtime. Rendered
-on the client only (no hydration mismatch):
+`NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL` overrides the URL at runtime. Without it
+the banner shows no policy link. `MKConsentModal` is an async chunk opened with
+`useModal` only when `openPreferences()` runs. Rendered on the client only (no
+hydration mismatch):
 
 - a floating bar centered at the bottom, 1rem away from the edges (up to 1140px
   wide) while `decided` is `false`: short text, a link to

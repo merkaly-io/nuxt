@@ -59,7 +59,7 @@ export interface MerkalyModuleOptions {
   };
   consent?: { // LGPD cookie consent, mounted by MKApp
     enabled?: boolean; // false: no banner (personalized ads stay off)
-    policyUrl?: string; // cookie policy linked by the banner; NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL overrides it
+    policyUrl?: string; // cookie policy linked by the banner, no default; NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL overrides it
   };
   i18n?: {
     defaultLocale: string;
@@ -115,7 +115,7 @@ const defaultOptions: MerkalyModuleOptions = {
   },
   consent: {
     enabled: true,
-    policyUrl: '/cookies',
+    policyUrl: '', // no default: a made-up path would 404
   },
   i18n: {
     defaultLocale: 'en-US',
@@ -548,6 +548,10 @@ export default defineNuxtModule<MerkalyModuleOptions>({
 
     if (hasPosthogConfig(options)) {
       logger.info('Loaded PostHog (proxy /phog)'); // build log: key present, plugin and proxy registered
+    }
+
+    if (options.consent?.enabled !== false && !options.consent?.policyUrl) {
+      logger.warn('merkaly.consent.policyUrl is not set: the cookie banner shows no policy link'); // loud, never a made-up route
     }
   },
 });
