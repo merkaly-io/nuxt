@@ -362,6 +362,21 @@ insights can count stores instead of people (active stores, store retention).
 Group analytics is a paid add-on: enable it in each project's billing, without
 it PostHog ignores the group. Apps without a tenant reset the groups.
 
+The group key is the Auth0 organization id, so a store renamed stays the same
+group. Its properties come from each app, through the `merkaly:posthog:organization`
+hook, once `useOrganization().data` is loaded and again every time it reloads, so
+a rename reaches PostHog on the next visit. `name` is the label PostHog shows;
+without it the group shows its id.
+
+```ts
+export default defineNuxtPlugin((nuxtApp) => {
+  nuxtApp.hook('merkaly:posthog:organization', ({ organization, properties }) => {
+    properties.name = organization.store.name;
+    properties.domain = organization.store.domain;
+  });
+});
+```
+
 Apps with `auth0.requiresTenant` (admin, store) initialize PostHog only once the
 organization is known: the store has it from SSR, the admin after `/session`, so
 nothing captured while the admin loads. Both properties are registered in the
