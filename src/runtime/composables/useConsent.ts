@@ -1,4 +1,5 @@
-import { computed, useCookie, useState } from '#imports';
+import { computed, defineAsyncComponent, markRaw, useCookie, useState } from '#imports';
+import { useModal } from 'bootstrap-vue-next';
 
 export interface ConsentChoice {
   ads: boolean; // personalized ads; without it the app still shows non-personalized ads
@@ -13,7 +14,9 @@ export const CONSENT_COOKIE = 'merkaly_consent';
 export const CONSENT_VERSION = 1; // bump to ask every visitor again
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 365; // 12 months, in seconds
 
-export const useConsent = () => { // LGPD cookie consent, shared by every app; MKConsentBanner renders the bar and MKConsentModal
+const ConsentModal = markRaw(defineAsyncComponent(() => import('../components/consent/ConsentModal.vue'))); // chunk downloaded on the first open
+
+export const useConsent = () => { // LGPD cookie consent, shared by every app; call it in setup (useModal injects)
   const cookie = useCookie<ConsentCookie | null>(CONSENT_COOKIE, {
     default: () => null,
     maxAge: CONSENT_MAX_AGE,
@@ -22,7 +25,6 @@ export const useConsent = () => { // LGPD cookie consent, shared by every app; M
   }); // per host: each store domain asks on its own
 
   const state = useState<ConsentCookie | null>('merkaly:consent', () => cookie.value ?? null); // one value for every caller
-  const isPreferencesOpen = useState<boolean>('merkaly:consent:preferences', () => false);
 
   const current = computed(() => (state.value?.v === CONSENT_VERSION ? state.value : null)); // other version: not decided
   const decided = computed(() => Boolean(current.value));
@@ -33,16 +35,19 @@ export const useConsent = () => { // LGPD cookie consent, shared by every app; M
 
     state.value = value;
     cookie.value = value;
-    isPreferencesOpen.value = false;
   };
 
   const acceptAll = () => savePreferences({ ads: true });
 
   const rejectOptional = () => savePreferences({ ads: false }); // non-personalized ads only
 
-  const openPreferences = () => {
-    isPreferencesOpen.value = true; // MKConsentBanner must be mounted
+  const $modal = useModal();
+
+  const openPreferences = () => { // banner or footer link; MKApp provides the orchestrator (BApp)
+    const modal = $modal.create({ component: ConsentModal });
+
+    modal.show().then(() => modal.destroy()); // resolves on hide: one instance per opening
   };
 
-  return { acceptAll, ads, decided, isPreferencesOpen, openPreferences, rejectOptional, savePreferences };
+  return { acceptAll, ads, decided, openPreferences, rejectOptional, savePreferences };
 };

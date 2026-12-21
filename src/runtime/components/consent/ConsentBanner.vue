@@ -1,22 +1,9 @@
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, markRaw, useConsent, useNuxtApp, useRuntimeConfig, watch } from '#imports';
-import { useModal } from 'bootstrap-vue-next';
+import { computed, useConsent, useNuxtApp, useRuntimeConfig } from '#imports';
 import { useI18n } from 'vue-i18n';
 
-// MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides; opens MKConsentModal on demand
-const { acceptAll, decided, isPreferencesOpen, openPreferences, rejectOptional } = useConsent();
-const $modal = useModal();
-
-const ConsentModal = markRaw(defineAsyncComponent(() => import('./ConsentModal.vue'))); // chunk downloaded on the first open
-
-let modal: ReturnType<typeof $modal.create> | undefined;
-
-watch(isPreferencesOpen, (open) => { // openPreferences() from the banner or any footer link
-  if (!open) return void modal?.hide();
-
-  modal = $modal.create({ component: ConsentModal, onHidden: () => { isPreferencesOpen.value = false; void modal?.destroy(); } });
-  void modal.show();
-});
+// MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides; Personalizar opens MKConsentModal
+const { acceptAll, decided, openPreferences, rejectOptional } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
 const { public: $config } = useRuntimeConfig();
 const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string }; // only with i18n

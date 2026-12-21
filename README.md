@@ -422,7 +422,7 @@ A cookie with another `v` counts as not decided, so raising `CONSENT_VERSION`
 | `acceptAll()` | `() => void` | personalized ads on |
 | `rejectOptional()` | `() => void` | non-personalized ads |
 | `savePreferences(choice)` | `({ ads }) => void` | modal choice |
-| `openPreferences()` | `() => void` | opens `MKConsentModal` (revocation) |
+| `openPreferences()` | `() => void` | opens `MKConsentModal` with `useModal` (revocation); call `useConsent()` in setup |
 
 Every call writes the cookie with the current date in `at` and closes the modal.
 

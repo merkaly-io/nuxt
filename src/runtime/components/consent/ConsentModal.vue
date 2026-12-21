@@ -3,7 +3,7 @@ import { reactive, useConsent } from '#imports';
 import { useI18n } from 'vue-i18n';
 import type { ConsentChoice } from '../../composables/useConsent';
 
-// MKConsentModal, created by MKConsentBanner with useModal (async chunk); modelValue comes from the orchestrator
+// MKConsentModal, created by useConsent().openPreferences() with useModal (async chunk); closes itself after saving
 const { acceptAll, ads, decided, savePreferences } = useConsent();
 const { t } = useI18n({ useScope: 'local' });
 
@@ -34,12 +34,12 @@ const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['ads'];
       </div>
     </template>
 
-    <template #footer>
-      <BButton variant="outline-secondary" @click="savePreferences({ ...choice })">
+    <template #footer="{ hide }">
+      <BButton variant="outline-secondary" @click="savePreferences({ ...choice }), hide()">
         <span v-text="t('save')" />
       </BButton>
 
-      <BButton variant="primary" @click="acceptAll">
+      <BButton variant="primary" @click="acceptAll(), hide()">
         <span v-text="t('acceptAll')" />
       </BButton>
     </template>
