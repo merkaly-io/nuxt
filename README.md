@@ -440,7 +440,10 @@ merkaly: {
 ```
 
 `NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL` overrides the URL at runtime. Without it
-the banner shows no policy link. `MKConsentModal` is an async chunk opened with
+the banner shows no policy link. MKApp hides the banner while it shows its loading screen,
+the session error (`useAuth().error`) or `error.vue` (`useError()`). A custom error
+page that does not go through `createError` can opt out with
+`definePageMeta({ consent: false })`. `MKConsentModal` is an async chunk opened with
 `useModal` only when `openPreferences()` runs. Rendered on the client only (no
 hydration mismatch):
 
