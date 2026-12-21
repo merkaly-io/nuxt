@@ -10,7 +10,7 @@ const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string
 
 const policyUrl = $config.merkaly.consent?.policyUrl; // an app path or an absolute URL; unset: no link
 
-const isExternalPolicy = /^https?:\/\//.test(policyUrl || ''); // another site: new tab
+const isExternalPolicy = Boolean(policyUrl?.startsWith('http')); // another site (http or https): new tab
 
 const policyLink = computed(() => {
   if (!policyUrl) return undefined;
