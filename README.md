@@ -434,7 +434,7 @@ Every call writes the cookie with the current date in `at` and closes the modal.
 merkaly: {
   consent: {
     enabled: true, // default; false: no banner (ads stay non-personalized)
-    policyUrl: '/legal/cookies', // required, no default (a warning in the build); an app path (localized with i18n) or an absolute URL
+    policyUrl: '/legal/cookies', // required, no default (a warning in the build); an app path (localized with i18n) or an http(s) URL (opens in a new tab)
   },
 }
 ```

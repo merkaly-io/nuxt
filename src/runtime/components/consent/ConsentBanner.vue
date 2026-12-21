@@ -8,12 +8,16 @@ const { t } = useI18n({ useScope: 'local' });
 const { public: $config } = useRuntimeConfig();
 const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string }; // only with i18n
 
-const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or an absolute URL; unset: no link
-  const url = $config.merkaly.consent?.policyUrl;
+const policyUrl = $config.merkaly.consent?.policyUrl; // an app path or an absolute URL; unset: no link
 
-  if (!url) return '';
+const isExternalPolicy = /^https?:\/\//.test(policyUrl || ''); // another site: new tab
 
-  return url.startsWith('/') && $localePath ? $localePath(url) : url; // prefix strategy: /pt/...
+const policyLink = computed(() => {
+  if (!policyUrl) return undefined;
+
+  if (isExternalPolicy || !$localePath) return policyUrl;
+
+  return $localePath(policyUrl); // prefix strategy: /pt/...
 });
 </script>
 
@@ -23,7 +27,7 @@ const policyLink = computed(() => { // merkaly.consent.policyUrl: an app path or
       <p class="small mb-0 flex-grow-1">
         <span v-text="t('message')" />
 
-        <NuxtLink v-if="policyLink" :to="policyLink" class="ms-1">
+        <NuxtLink v-if="policyLink" :to="policyLink" :external="isExternalPolicy" :target="isExternalPolicy ? '_blank' : undefined" :rel="isExternalPolicy ? 'noopener' : undefined" class="ms-1">
           <span v-text="t('policy')" />
         </NuxtLink>
       </p>
