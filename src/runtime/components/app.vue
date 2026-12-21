@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useRoute } from '#app';
-import { computed, useAuth, useOrganization, watchOnce, addRouteMiddleware, useNuxtApp, useRuntimeConfig } from '#imports';
+import { computed, useAuth, useError, useOrganization, watchOnce, addRouteMiddleware, useNuxtApp, useRuntimeConfig } from '#imports';
 import AuthMiddleware from '../middleware/auth';
 import { useNavigation } from '../composables/useNavigation';
 import AuthError from './auth/AuthError.vue';
@@ -27,6 +27,11 @@ const keepAppDefaults = (app: object, module: object) => defu(app, module); // t
 
 const waitsForAuth = $config.merkaly.auth0.requiresAuth || $config.merkaly.auth0.requiresTenant;
 const blocking = computed(() => waitsForAuth && isLoading.value && !fromServer.value); // public apps and SSR pages render right away (SEO)
+
+const nuxtError = useError(); // error.vue (createError / showError)
+
+const showsConsent = computed(() => Boolean($config.merkaly.consent?.enabled) // never over loading or error screens
+  && !blocking.value && !error.value && !nuxtError.value && $route.meta.consent !== false);
 
 watchOnce(isLoading, () => AuthMiddleware($route, $route)); // guards the current route once auth settles
 
@@ -68,7 +73,7 @@ hook('page:finish', () => regenerate());
 
       <AuthExpired />
 
-      <ConsentBanner v-if="$config.merkaly.consent?.enabled" />
+      <ConsentBanner v-if="showsConsent" />
     </BApp>
   </main>
 </template>

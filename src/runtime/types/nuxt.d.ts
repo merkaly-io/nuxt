@@ -26,6 +26,12 @@ declare module '#app' {
   }
 }
 
+declare module '#app' {
+  interface PageMeta {
+    consent?: false; // false: MKApp does not show the cookie banner on this page (custom error pages)
+  }
+}
+
 declare module 'vue' {
   interface ComponentCustomProperties {
     $auth0: MerkalyAuth0Client;
