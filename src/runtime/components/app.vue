@@ -5,6 +5,7 @@ import AuthMiddleware from '../middleware/auth';
 import { useNavigation } from '../composables/useNavigation';
 import AuthError from './auth/AuthError.vue';
 import AuthExpired from './auth/AuthExpired.vue';
+import ConsentBanner from './consent/ConsentBanner.vue';
 import { useColorMode } from '@vueuse/core';
 import { defu } from 'defu';
 import { Notivue, NotificationProgress, Notification, pastelTheme } from 'notivue';
@@ -66,6 +67,8 @@ hook('page:finish', () => regenerate());
       </slot>
 
       <AuthExpired />
+
+      <ConsentBanner v-if="$config.merkaly.consent?.enabled" />
     </BApp>
   </main>
 </template>

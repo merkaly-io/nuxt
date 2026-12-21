@@ -62,6 +62,7 @@ export default defineNuxtPlugin(() => {
     posthog.init($config.merkaly.posthog.key, {
       api_host: '/phog', // first-party proxy
       before_send: withPerson,
+      disable_session_recording: true, // audience measurement only (LGPD legitimate interest): no session replay
       bootstrap: claims.value?.sub ? { distinctID: claims.value.sub, isIdentifiedID: true } : undefined, // first event already on the Auth0 id
       loaded: () => { // runs before the initial pageview: it carries the store and the person
         registerContext();
