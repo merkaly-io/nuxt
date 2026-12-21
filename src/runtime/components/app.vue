@@ -30,8 +30,19 @@ const blocking = computed(() => waitsForAuth && isLoading.value && !fromServer.v
 
 const nuxtError = useError(); // error.vue (createError / showError)
 
-const showsConsent = computed(() => Boolean($config.merkaly.consent?.enabled) // never over loading or error screens
-  && !blocking.value && !error.value && !nuxtError.value && $route.meta.consent !== false);
+const shouldShowConsent = computed(() => { // the cookie banner, never over loading or error screens
+  if (!$config.merkaly.consent?.enabled) return false; // merkaly.consent.enabled: false
+
+  if (blocking.value) return false; // loading screen
+
+  if (error.value) return false; // session error (AuthError or the #error slot)
+
+  if (nuxtError.value) return false; // error.vue, 404 included
+
+  if ($route.meta.consent === false) return false; // custom error page: definePageMeta({ consent: false })
+
+  return true;
+});
 
 watchOnce(isLoading, () => AuthMiddleware($route, $route)); // guards the current route once auth settles
 
@@ -73,7 +84,7 @@ hook('page:finish', () => regenerate());
 
       <AuthExpired />
 
-      <ConsentBanner v-if="showsConsent" />
+      <ConsentBanner v-if="shouldShowConsent" />
     </BApp>
   </main>
 </template>
