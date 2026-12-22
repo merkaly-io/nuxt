@@ -135,9 +135,11 @@ defineExpose({ isValid });
 <style lang="scss" scoped>
 .country-select { // its own text hidden: the label shows flag and code, the open list the names
   color: transparent;
+  -webkit-text-fill-color: transparent; // browser autofill forces color with !important
 
   :deep(option) {
     color: var(--bs-body-color);
+    -webkit-text-fill-color: currentcolor;
   }
 }
 
