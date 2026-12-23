@@ -686,6 +686,17 @@ and a missing or invalid date returns `undefined`, so a tooltip bound to it stay
 - `locale`: BCP 47 locale; defaults to the app language (see [Dates and numbers in the app language](#dates-and-numbers-in-the-app-language)).
 - `threshold`: milliseconds under which the date is relative; defaults to 24 hours.
 
+## Category icons (`MKCategoryIcon`)
+
+Merkaly's own drawings for the store categories, shared by the store and the admin. They live in
+`utils/categoryDrawings.ts` (`CATEGORY_DRAWINGS`, keys with the `mk-` prefix), each with its background color.
+
+- `v-model`: the category `icon` (chosen by the merchant): a drawing key or an older icon name, shown with Font Awesome.
+- `drawing`: the default one, used when there is no `icon` (the api answers it in the category `drawing`).
+- Unknown or missing names show `mk-general`.
+
+It fills its box, so the parent sets the size: `<div class="ratio ratio-4x3"><MKCategoryIcon :model-value="category.icon" :drawing="category.drawing" /></div>`.
+
 ## Pagination (`usePagination`)
 
 `usePagination({ limit, page })` wraps VueUse `useOffsetPagination` (page, page size, clamping, `prev`/`next`,
