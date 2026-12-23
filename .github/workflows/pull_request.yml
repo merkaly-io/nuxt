@@ -13,7 +13,10 @@ permissions:
 
 jobs:
   build:
-    name: ${{ (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' && !github.event.pull_request.draft && github.event.pull_request.base.ref == 'master') && 'build' || 'build skipped' }} # a skipped run never takes the required build check
+    name: ${{ matrix.build }} # stays unresolved when skipped, so a skipped run never takes the required build check
+    strategy:
+      matrix:
+        build: [ build ]
     if: github.event_name == 'pull_request_review' && github.event.review.state == 'approved' && github.event.pull_request.draft == false && github.event.pull_request.base.ref == 'master'
     concurrency:
       group: build-${{ github.event.pull_request.number }}-${{ github.event_name }}-${{ github.event.review.state }} # skipped runs can never cancel an approved build
