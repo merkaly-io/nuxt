@@ -345,7 +345,8 @@ anonymous visitor (store) stays anonymous; on a later login the plugin calls
 the initialized instance (keep `posthog-js` as an app dependency).
 
 **Automatic events.** Only `$pageview` (first load and every client navigation
-that changes the path) and `$pageleave`. Clicks (`$autocapture`), rage clicks,
+that changes the path, once the page finished loading, so it carries its title; in
+a hidden tab it waits until the visitor comes back) and `$pageleave`. Clicks (`$autocapture`), rage clicks,
 dead clicks, heatmaps, web vitals and exceptions are off in the plugin, whatever
 the PostHog project settings say. Everything else is an explicit
 `posthog.capture()` with a fixed name, so an event never depends on the language

@@ -75,6 +75,15 @@ export default defineNuxtPlugin((nuxtApp) => {
     return event;
   };
 
+  let lastPath: string | undefined; // page of the last $pageview
+
+  const capturePageview = () => { // first load and every navigation that changes the path, with the title of the page already set
+    if (document.visibilityState !== 'visible' || location.pathname === lastPath) return; // hidden tab: sent when the visitor comes back
+
+    lastPath = location.pathname;
+    posthog.capture('$pageview', { title: document.title });
+  };
+
   const start = () => {
     posthog.init($config.merkaly.posthog.key, {
       api_host: '/phog', // first-party proxy
@@ -84,7 +93,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       capture_exceptions: false,
       capture_heatmaps: false,
       capture_pageleave: true,
-      capture_pageview: 'history_change', // client navigations too, not only the first load
+      capture_pageview: false, // capturePageview, once each page finished loading
       capture_performance: false, // no $web_vitals
       disable_session_recording: true, // audience measurement only (LGPD legitimate interest): no session replay
       bootstrap: claims.value?.sub ? { distinctID: claims.value.sub, isIdentifiedID: true } : undefined, // first event already on the Auth0 id
@@ -95,6 +104,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       rageclick: false,
       ui_host: 'https://us.posthog.com',
     });
+
+    capturePageview();
+    nuxtApp.hook('page:loading:end', () => void setTimeout(capturePageview)); // next task: the head writes the title in one; posthog's history_change runs before it
+    document.addEventListener('visibilitychange', capturePageview);
 
     watch([organization, isStaff, organizationData], registerContext); // organization switch, login, logout or the organization reloaded (rename)
 
