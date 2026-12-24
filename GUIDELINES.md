@@ -110,26 +110,25 @@ Custom components must **not** use `v-text` directly.
 
 ---
 
-## 6. **State: composables first, Pinia only when it pays off**
+## 6. **State and logic: global in composables, area in Pinia, plugins or `.composables`**
 
-Pick the simplest option that covers the need. No app uses Pinia today (admin dropped it); none needs it yet.
+`app/composables` only holds answers to **global** problems: something any part of the app may need. State or logic of one area never goes there.
 
 | Need | Use |
 |---|---|
-| Reusable reactive logic: forms, modals, filters, pagination, SDK wrappers, transformations | **Composable** (`useX()`), a new instance per call |
-| One instance shared by many components on the client (e.g. the store cart, search state) | **Shared composable**: `createSharedComposable` (VueUse). On the server it is not shared, which is what we want |
-| Simple shared state that must survive SSR → client | **`useState`** |
-| A single-page flow split into components (e.g. checkout steps) | A composable created in the page and passed with **`provide`/`inject`** |
-| A complex domain shared across several routes, with coordinated actions and invariants | **Pinia**, justified in the PR |
-| Data that lives in the api (products, orders, payments, settings) | **Adapters** (`withAdapter` from `@merkaly-io/nuxt`): not `useFetch`/`useAsyncData` directly, and never copied into a store |
+| Global tool, usable anywhere in the app (`useApi`, `useMediaQuery`, layout, appearance) or by several unrelated areas | **Composable** in `app/composables` |
+| State of an area shared across screens or components (cart, checkout, notifications) | **Pinia** store in `app/stores` |
+| Logic of one area and its subpages (a form draft, the actions of one page, a read of one page) | **Composable in `.composables/`**, next to those pages, with explicit imports; Nuxt creates no routes from it |
+| Something that runs once when the app starts, or that is injected into it | **Plugin** in `app/plugins` |
+| Data that lives in the api (products, orders, payments, settings) | **Adapters** (`withAdapter` from `@merkaly-io/nuxt`), also inside stores and composables: not `useFetch`/`useAsyncData` directly |
 
 Rules:
-- **Never module-level `ref`/`reactive` in SSR apps** (store, www): on the server it is shared across requests and tenants. Use `useState`, a shared composable (client) or keep it inside the composable.
-- **The backend is the source of truth**: the frontend keeps only client state (cart in `localStorage`, a checkout in progress, temporary selections, local preferences).
+- **Place it by who uses it**: `.composables/` sits in the closest folder that covers every page using it. Never import from another area's `.composables`: shared state moves to a store, a global tool to `app/composables`.
+- **Never module-level `ref`/`reactive` in SSR apps** (store, www): on the server it is shared across requests and tenants. Use Pinia, `useState` or keep it inside the composable.
+- **The backend is the source of truth**: a store may hold the last read its screens share, never a second version of the data.
 - **Auth and the organization come from Auth0** (`useAuth`, `useOrganization`): no store copies them. Changing organization is a new login with a full reload; the store tenant comes from the host.
 - **No tokens or private data persisted** in `localStorage`/cookies by our code (the Auth0 SDK handles its own).
-- **No Pinia "for the future"**: introduce it only when composables became hard to keep consistent (e.g. a backend-synced cart with coupons, a checkout across several routes), and say why in the PR. A store is one coherent domain, never a bag of variables; no circular stores.
-- Do not migrate existing code just to follow this.
+- **A store is one coherent domain**, never a bag of variables; no circular stores.
 
 ---
 
@@ -163,5 +162,5 @@ Applies to admin, store, dashboard and www. `@merkaly-io/nuxt` keeps its public 
 - ✔ Use `v-text`  
 - ✔ Custom components → wrap text in `<span v-text="">`  
 - ✔ `defineProps` with runtime declaration (`{ type, required, default }`) and `defineEmits` in object form: `close: null` without payload, a typed validator with a simple presence check with payload (`saved: (status: PaymentAccountStatus) => Boolean(status)`; `typeof`/`Array.isArray`/`!== undefined` when a falsy value is valid). Never `defineProps<T>()`, `defineEmits<T>()`, `withDefaults`, the array form `['save']` or `(_value: T) => true`
-- ✔ State: composable → shared composable/`useState` → `provide`/`inject` for a page flow → Pinia only for complex multi-route domains (justified); api data through adapters; no module-level state in SSR apps
+- ✔ State: `app/composables` only for global problems; area state in Pinia; area logic in `.composables/` next to its pages; startup in plugins; api data through adapters; no module-level state in SSR apps
 - ✔ Naming: singular folders (`ui/<type>`, `<domain>`, `base`), no `.components` inside `components/`, file starts with its folder segment, thing + closed type suffix, shared pieces in `components/`, acronyms in PascalCase
