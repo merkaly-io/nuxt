@@ -2,6 +2,7 @@ import type { HookResult } from '@nuxt/schema';
 import type { Auth0Client, User } from '@auth0/auth0-spa-js';
 import type { ApiOptions, ApiStreamOptions, ApiStreamResponse } from '../plugins/api.global';
 import type { AuthErrorContext } from '../composables/useAuth';
+import type { EventProperties } from '../composables/useEvent';
 import type { PosthogOrganizationContext } from '../plugins/posthog.client';
 
 type MerkalyApi = {
@@ -23,6 +24,7 @@ declare module '#app' {
     'merkaly:auth': (claims?: User) => HookResult;
     'merkaly:auth:error': (context: AuthErrorContext) => HookResult;
     'merkaly:auth:retry': () => HookResult;
+    'merkaly:event': (event: { name: string; properties?: EventProperties }) => HookResult;
     'merkaly:posthog:organization': (context: PosthogOrganizationContext) => HookResult;
     'merkaly:tenant': (claims?: User) => HookResult;
   }
