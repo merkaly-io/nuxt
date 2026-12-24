@@ -108,5 +108,10 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const started = tenantResolved.then(start);
 
-  nuxtApp.hook('merkaly:event', ({ name, properties }) => void started.then(() => posthog.capture(name, properties))); // sendEvent and v-event, kept until PostHog starts
+  nuxtApp.hook('merkaly:event', ({ name, properties }) => { // sendEvent and v-event, kept until PostHog starts
+    const { href, pathname } = location; // the page and time of the event, not the ones when PostHog starts
+    const timestamp = new Date();
+
+    void started.then(() => posthog.capture(name, { ...properties, $current_url: href, $pathname: pathname }, { timestamp }));
+  });
 });

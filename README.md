@@ -331,6 +331,7 @@ export enum EVENT {
 An element can carry more than one `v-event`, each with its own name. The brackets
 take no spaces or quotes: a conditional name goes in a `computed`. The properties
 are the ones before the click: `v-event` runs before the `@click` of the element.
+A disabled element sends nothing, and a label with its control inside counts once.
 
 **Results:** `sendEvent`, once the operation succeeds.
 
@@ -348,7 +349,8 @@ click is already listened to. What the E2E needs and is not an event takes a pla
 `data-test` attribute.
 
 **Where they go.** Both call the `merkaly:event` hook, and the PostHog plugin
-captures it. Events sent before PostHog starts wait for it. In `nuxt dev` they are
+captures it. Events sent before PostHog starts wait for it, with their own time and
+page. In `nuxt dev` they are
 only printed in the console, and without a PostHog key they go nowhere. Never put
 personal data in the properties.
 
