@@ -309,6 +309,51 @@ The sitemap is only installed for indexable apps and is served at `/sitemap.xml`
 alternate points to `merkaly.i18n.defaultLocale`; the sitemap is installed after
 `@nuxtjs/i18n` so it reads those options.
 
+## Events (`v-event`, `useEvent`)
+
+Product events with a fixed name, the same in every language. Each app keeps its
+names in an auto-imported `EVENT` enum (`app/utils`), so a misspelled one fails
+the type check.
+
+```ts
+export enum EVENT {
+  orderPlaced = 'order_placed',
+  productAdded = 'product_added',
+}
+```
+
+**Clicks:** the name goes between brackets, the properties are the value (optional).
+
+```vue
+<BButton v-event:[EVENT.productAdded]="{ placement: 'product_page', variant: variant.id }" />
+```
+
+An element can carry more than one `v-event`, each with its own name. The brackets
+take no spaces or quotes: a conditional name goes in a `computed`. The properties
+are the ones before the click: `v-event` runs before the `@click` of the element.
+A disabled element sends nothing, and a label with its control inside counts once.
+
+**Results:** `sendEvent`, once the operation succeeds.
+
+```ts
+const { sendEvent } = useEvent(); // in setup
+
+createOrder(payload).then(order => sendEvent(EVENT.orderPlaced, { method: order.method }));
+```
+
+**Selectors for the E2E.** `v-event` writes the name and its text, number and
+boolean properties on the element: `data-event="product_added"
+data-event-placement="product_page"` (`[data-event~="..."]` when it has several).
+They are written in the browser, never by the server: once they are there, the
+click is already listened to. What the E2E needs and is not an event takes a plain
+`data-test` attribute.
+
+**Where they go.** Both call the `merkaly:event` hook, and the PostHog plugin
+captures it. Events sent before PostHog starts wait for it, with their own time and
+page. In `nuxt dev` they are
+only printed in the console, and without a PostHog key they go nowhere. Never put
+personal data in the properties.
+
 ## PostHog
 
 Product analytics with [PostHog](https://posthog.com), **US region**, behind a

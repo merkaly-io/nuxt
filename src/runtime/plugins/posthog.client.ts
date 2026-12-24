@@ -123,7 +123,16 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const authResolved = until(isLoading).toBe(false); // session known: signed in or anonymous, before the first event
 
-  if (!$config.merkaly.auth0.requiresTenant) return void authResolved.then(start);
+  const tenantResolved = $config.merkaly.auth0.requiresTenant
+    ? authResolved.then(() => until(organization).toBeTruthy()) // tenant apps (admin, store): no event without its store
+    : authResolved;
 
-  authResolved.then(() => until(organization).toBeTruthy()).then(start); // tenant apps (admin, store): no event without its store
+  const started = tenantResolved.then(start);
+
+  nuxtApp.hook('merkaly:event', ({ name, properties }) => { // sendEvent and v-event, kept until PostHog starts
+    const { href, pathname } = location; // the page and time of the event, not the ones when PostHog starts
+    const timestamp = new Date();
+
+    void started.then(() => posthog.capture(name, { ...properties, $current_url: href, $pathname: pathname }, { timestamp }));
+  });
 });

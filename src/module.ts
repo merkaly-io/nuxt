@@ -450,6 +450,7 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
   addPlugin({ src: resolver.resolve('./runtime/plugins/api.global') });
   addPlugin({ src: resolver.resolve('./runtime/plugins/auth0.client') });
   addPlugin({ src: resolver.resolve('./runtime/plugins/bootstrap.server') });
+  addPlugin({ src: resolver.resolve('./runtime/plugins/event.global') }); // v-event
   addPlugin({ src: resolver.resolve('./runtime/plugins/sentry.global') });
 
   if (hasPosthogConfig(options)) {
