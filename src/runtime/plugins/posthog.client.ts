@@ -78,15 +78,21 @@ export default defineNuxtPlugin((nuxtApp) => {
   const start = () => {
     posthog.init($config.merkaly.posthog.key, {
       api_host: '/phog', // first-party proxy
+      autocapture: false, // only pageviews are automatic, every other event is an explicit capture()
       before_send: withPerson,
+      capture_dead_clicks: false, // the explicit false wins over the project settings, here and below
+      capture_exceptions: false,
+      capture_heatmaps: false,
       capture_pageleave: true,
       capture_pageview: 'history_change', // client navigations too, not only the first load
+      capture_performance: false, // no $web_vitals
       disable_session_recording: true, // audience measurement only (LGPD legitimate interest): no session replay
       bootstrap: claims.value?.sub ? { distinctID: claims.value.sub, isIdentifiedID: true } : undefined, // first event already on the Auth0 id
       loaded: () => { // runs before the initial pageview: it carries the store and the person
         registerContext();
         identifyUser();
       },
+      rageclick: false,
       ui_host: 'https://us.posthog.com',
     });
 

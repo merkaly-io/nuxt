@@ -344,7 +344,14 @@ anonymous visitor (store) stays anonymous; on a later login the plugin calls
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
-**Organization.** Every event (autocapture and pageviews included) carries two
+**Automatic events.** Only `$pageview` (first load and every client navigation
+that changes the path) and `$pageleave`. Clicks (`$autocapture`), rage clicks,
+dead clicks, heatmaps, web vitals and exceptions are off in the plugin, whatever
+the PostHog project settings say. Everything else is an explicit
+`posthog.capture()` with a fixed name, so an event never depends on the language
+of a label.
+
+**Organization.** Every event (pageviews included) carries two
 super properties, without passing them to `capture()`:
 
 - `organization_id`: the Auth0 organization the event belongs to, from
