@@ -216,7 +216,7 @@ export default defineNuxtPlugin(({ provide }) => {
       retry: false,
 
       signal: options.controller?.signal,
-    }).catch((error: Error) => told ? undefined : failWithoutResponse(error, { request: url })); // told: already went to onError/onFatal and `error`. Else the connection was cut while the body was read
+    }).catch((error: Error) => told || unauthorized ? undefined : failWithoutResponse(error, { request: url }).catch(() => undefined)); // told: already went to onError/onFatal and `error`; unauthorized: retried below. Else the connection was cut while the body was read
 
     if (!unauthorized) return result;
 
