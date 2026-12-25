@@ -131,6 +131,23 @@ export default defineNuxtPlugin(({ provide }) => {
     const tenant = requireTenant(url, options);
 
     let result: T | undefined;
+    let told = false; // a hook already gave the outcome to the caller
+
+    const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure (aborts are intended)
+      told = true;
+
+      if (options.onFatal) await options.onFatal(error);
+      else if (options.onError && error?.name !== 'AbortError') {
+        console.warn(`[merkaly:api] ${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
+        await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
+      }
+
+      if (options.error) options.error.value = error;
+
+      await options?.onComplete?.({ response, request });
+
+      if (options.loading) options.loading.value = false;
+    };
 
     await $fetch(url, {
       baseURL: import.meta.server ? serverBaseURL($config.merkaly.api, options.global) : '/api',
@@ -155,19 +172,7 @@ export default defineNuxtPlugin(({ provide }) => {
         }
       },
 
-      onRequestError: async ({ error, response, request }) => {
-        if (options.onFatal) await options.onFatal(error);
-        else if (options.onError && error?.name !== 'AbortError') { // no onFatal: the caller still learns about the failure (aborts are intended)
-          console.warn(`[merkaly:api] ${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
-          await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
-        }
-
-        if (options.error) options.error.value = error;
-
-        await options?.onComplete?.({ response, request });
-
-        if (options.loading) options.loading.value = false;
-      },
+      onRequestError: ({ error, response, request }) => failWithoutResponse(error, { request, response }),
 
       onResponse: async ({ response, request }) => {
         const { status, _data, headers } = response;
@@ -176,6 +181,7 @@ export default defineNuxtPlugin(({ provide }) => {
         unauthorized = status === 401 && canRenew; // held back: no hooks yet, the call is repeated below
         if (unauthorized) return;
 
+        told = true;
         await options?.onResponse?.({ response, request });
 
         if (status >= 400) return; // errors go through onResponseError
@@ -210,7 +216,7 @@ export default defineNuxtPlugin(({ provide }) => {
       retry: false,
 
       signal: options.controller?.signal,
-    }).catch(() => undefined); // failures already went to onError/onFatal and `error`
+    }).catch((error: Error) => told || unauthorized ? undefined : failWithoutResponse(error, { request: url }).catch(() => undefined)); // told: already went to onError/onFatal and `error`; unauthorized: retried below. Else the connection was cut while the body was read
 
     if (!unauthorized) return result;
 
