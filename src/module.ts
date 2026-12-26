@@ -377,6 +377,8 @@ function configureNotivue(nuxt: Nuxt) {
 }
 
 function configureFontAwesome(nuxt: Nuxt) {
+  nuxt.options.css.push('@fortawesome/fontawesome-free/css/brands.css'); // the kit has no Brands style; same version as the kit, which brings the base rules
+
   nuxt.options.app.head ||= {};
   nuxt.options.app.head.script ||= [];
 
