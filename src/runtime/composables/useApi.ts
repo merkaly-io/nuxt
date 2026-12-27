@@ -21,6 +21,7 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
   callback: (params: TParams) => ComposableOptions<TData, TMeta>,
 ): UseApiReturn<TData, TMeta, TParams> {
   let controller = new AbortController(); // one per execute: an aborted signal stays aborted
+  let latest: Promise<void> | undefined; // the newest execute
 
   const params = reactive({}) as TParams;
 
@@ -51,19 +52,30 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
 
     const currentOptions = getOptions(params);
 
-    controller = new AbortController();
+    const isRead = currentOptions.method === 'GET';
+
+    if (isRead) controller.abort(); // the newest read wins, an older answer never lands on top; writes always finish
+
+    const current = controller = new AbortController();
+    const isReplaced = () => isRead && current !== controller;
+
     loading.value = true; // from the call, not after the token await: callers can trust it right away
 
-    await nuxtApp.$api(currentOptions.uri, {
+    latest = nuxtApp.$api(currentOptions.uri, {
       ...currentOptions,
-      controller,
+      controller: current,
       data: data as Ref<unknown>,
       default: currentOptions.default,
       error: error as Ref<unknown>,
-      loading,
       meta: meta as Ref<Record<string, unknown>>,
       params,
-    }).finally(() => loading.value = false); // any exit (token, tenant, abort, response): never leave a spinner on
+    })
+      .finally(() => { // any exit (token, tenant, abort, response): never leave a spinner on
+        if (!isReplaced()) loading.value = false;
+      })
+      .then(() => isReplaced() ? latest : undefined); // a replaced read waits for the newest: `data` is always ready after `await execute()`
+
+    return latest;
   };
 
   if (initialOptions.immediate) {
