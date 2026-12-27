@@ -133,11 +133,19 @@ export default defineNuxtPlugin(({ provide }) => {
     let result: T | undefined;
     let told = false; // a hook already gave the outcome to the caller
 
-    const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure (aborts are intended)
+    const reportHookError = (error: Error) => console.error(`[merkaly:api] a hook of ${url} threw`, error); // a bug in onSuccess and the like, never silent
+
+    const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure
       told = true;
 
+      if (options.controller?.signal.aborted) { // aborts are intended: no hooks, no error
+        if (options.loading) options.loading.value = false;
+
+        return;
+      }
+
       if (options.onFatal) await options.onFatal(error);
-      else if (options.onError && error?.name !== 'AbortError') {
+      else if (options.onError) {
         console.warn(`[merkaly:api] ${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
         await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
       }
@@ -164,8 +172,7 @@ export default defineNuxtPlugin(({ provide }) => {
         if (options.error) options.error.value = undefined;
         if (options.loading) options.loading.value = true;
 
-        const result = await Promise.resolve(options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }))
-          .catch(() => false); // a throwing hook counts as false
+        const result = await options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }); // a throwing hook fails the request: onFatal and `error`
 
         if (result === false) {
           options.controller?.abort?.('Request aborted by onBeforeSend');
@@ -216,7 +223,11 @@ export default defineNuxtPlugin(({ provide }) => {
       retry: false,
 
       signal: options.controller?.signal,
-    }).catch((error: Error) => told || unauthorized ? undefined : failWithoutResponse(error, { request: url }).catch(() => undefined)); // told: already went to onError/onFatal and `error`; unauthorized: retried below. Else the connection was cut while the body was read
+    }).catch((error: Error) => {
+      if (unauthorized) return; // retried below
+      if (!told) return failWithoutResponse(error, { request: url }).catch(reportHookError); // the connection was cut while the body was read
+      if (error?.name !== 'FetchError') reportHookError(error); // a FetchError already went to onError/onFatal and `error`
+    });
 
     if (!unauthorized) return result;
 
