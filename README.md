@@ -235,7 +235,7 @@ The Auth0 side (tenant, API, app settings, refresh token rotation and lifetimes,
 
 ### Request body size
 
-The `/api` proxy reads the whole request body into memory before forwarding it, so it answers `413 Payload Too Large` when `Content-Length` goes over the limit, before reading anything: 1 MB for most bodies (the api parses JSON up to 100 KB) and 32 MB for `multipart/form-data` (uploads: up to three images of 10 MB, the api's own guard, plus the form overhead).
+The `/api` proxy reads the whole request body into memory before forwarding it, so it answers `413 Payload Too Large` when `Content-Length` goes over the limit, before reading anything: 1 MB for most bodies (the api parses JSON up to 100 KB) and 32 MB for `multipart/form-data` (uploads: up to three images of 10 MB, the api's own guard, plus the form overhead). A body without `Content-Length` gets `411 Length Required`.
 
 ## API errors (`onError`, `onFatal`)
 
