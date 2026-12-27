@@ -32,9 +32,15 @@ function stripEdgeHeaders(headers: IncomingHttpHeaders) {
 }
 
 function assertBodySize(event: H3Event) { // proxyRequest reads the whole body into memory
+  const length = getRequestHeader(event, 'content-length');
+
+  if (!length && getRequestHeader(event, 'transfer-encoding')) { // unknown size; browsers always send the length
+    throw createError({ statusCode: 411, statusMessage: 'Length Required' });
+  }
+
   const limit = MULTIPART_PATTERN.test(getRequestHeader(event, 'content-type') ?? '') ? MAX_UPLOAD_BYTES : MAX_BODY_BYTES;
 
-  if (Number(getRequestHeader(event, 'content-length')) > limit) {
+  if (Number(length) > limit) {
     throw createError({ statusCode: 413, statusMessage: 'Payload Too Large' });
   }
 }
