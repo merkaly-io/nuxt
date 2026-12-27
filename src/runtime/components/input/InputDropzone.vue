@@ -94,6 +94,11 @@ defineExpose({ open: openDialog });
     "title": "Drop a file here or click to choose",
     "titleMany": "Drop files here or click to choose"
   },
+  "es": {
+    "hint": "Hasta {size}",
+    "title": "Suelta un archivo aquí o haz clic para elegir",
+    "titleMany": "Suelta los archivos aquí o haz clic para elegir"
+  },
   "pt": {
     "hint": "Até {size}",
     "title": "Solte um arquivo aqui ou clique para escolher",
