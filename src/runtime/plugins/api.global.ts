@@ -172,8 +172,7 @@ export default defineNuxtPlugin(({ provide }) => {
         if (options.error) options.error.value = undefined;
         if (options.loading) options.loading.value = true;
 
-        const result = await Promise.resolve(options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }))
-          .catch(() => false); // a throwing hook counts as false
+        const result = await options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }); // a throwing hook fails the request: onFatal and `error`
 
         if (result === false) {
           options.controller?.abort?.('Request aborted by onBeforeSend');
