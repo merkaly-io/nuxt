@@ -504,7 +504,7 @@ async function loadBootstrapConfig(nuxt: Nuxt): Promise<BvnComponentProps> {
   }
 
   const jiti = createJiti(import.meta.url);
-  const imported = await jiti.import(bootstrapConfigPath).catch(() => ({}));
+  const imported = await jiti.import(bootstrapConfigPath); // a broken config stops the build
 
   return (imported as { default?: BvnComponentProps }).default || {};
 }
