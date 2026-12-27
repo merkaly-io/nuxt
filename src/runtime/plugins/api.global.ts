@@ -133,11 +133,17 @@ export default defineNuxtPlugin(({ provide }) => {
     let result: T | undefined;
     let told = false; // a hook already gave the outcome to the caller
 
-    const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure (aborts are intended)
+    const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure
       told = true;
 
+      if (options.controller?.signal.aborted) { // aborts are intended: no hooks, no error
+        if (options.loading) options.loading.value = false;
+
+        return;
+      }
+
       if (options.onFatal) await options.onFatal(error);
-      else if (options.onError && error?.name !== 'AbortError') {
+      else if (options.onError) {
         console.warn(`[merkaly:api] ${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
         await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
       }
