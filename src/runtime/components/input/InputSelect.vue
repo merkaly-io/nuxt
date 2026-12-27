@@ -58,20 +58,7 @@ function filterItems(options: T[], search: string) {
 const sortedOptions = computed<T[]>(() => {
   const sortKey = props.fieldSort ?? props.fieldText;
 
-  return [...props.options].sort((prev, next) => { // a copy: never reorder the parent's array
-    const textPrev = sortKey(prev)?.toLowerCase?.();
-    const textNext = sortKey(next)?.toLowerCase?.();
-
-    if (textPrev > textNext) {
-      return 1;
-    }
-
-    if (textPrev < textNext) {
-      return -1;
-    }
-
-    return 0;
-  });
+  return [...props.options].sort((prev, next) => String(sortKey(prev) ?? '').localeCompare(String(sortKey(next) ?? ''))); // a copy: never reorder the parent's array
 });
 
 const mergedOptions = computed<T[]>(() => {
