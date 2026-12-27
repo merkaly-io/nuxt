@@ -25,6 +25,7 @@ const groupProperties = async (nuxtApp: NuxtApp, organization?: MerkalyOrganizat
 
 export default defineNuxtPlugin((nuxtApp) => {
   if (import.meta.dev) return; // production only
+  if (window.self !== window.top) return; // inside an iframe (store preview of the admin): same as without a key, no events, persons or cookie
 
   const { public: $config } = useRuntimeConfig();
 

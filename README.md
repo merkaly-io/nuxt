@@ -389,6 +389,11 @@ anonymous visitor (store) stays anonymous; on a later login the plugin calls
 `capture()`: the module dedupes `posthog-js` so the app and the plugin share
 the initialized instance (keep `posthog-js` as an app dependency).
 
+**Inside an iframe.** An app embedded in another page (the store preview of the
+admin) never initializes PostHog, the same as without a key: no events, no persons,
+no pageviews and no PostHog cookie. `v-event`, `useEvent()` and the rest of the app
+keep working, their events go nowhere.
+
 **Automatic events.** Only `$pageview` (first load and every client navigation
 that changes the path, once the page finished loading, so it carries its title; in
 a hidden tab it waits until the visitor comes back) and `$pageleave`. Clicks (`$autocapture`), rage clicks,
