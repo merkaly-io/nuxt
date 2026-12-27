@@ -175,6 +175,11 @@ const isRequired = computed(() => {
     "hint": "Type to search",
     "searching": "Searching for “{search}”"
   },
+  "es": {
+    "empty": "Sin resultados para “{search}”",
+    "hint": "Escribe para buscar",
+    "searching": "Buscando “{search}”"
+  },
   "pt": {
     "empty": "Nenhum resultado para “{search}”",
     "hint": "Digite para buscar",

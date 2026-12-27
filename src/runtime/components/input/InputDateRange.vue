@@ -138,6 +138,17 @@ onBeforeMount(() => selectPreset(props.preset));
     "lastMonth": "Last month",
     "custom": "Custom range (coming soon)"
   },
+  "es": {
+    "title": "Período",
+    "select": "Seleccionar",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "last7days": "Últimos 7 días",
+    "last30days": "Últimos 30 días",
+    "thisMonth": "Este mes",
+    "lastMonth": "Mes pasado",
+    "custom": "Período personalizado (próximamente)"
+  },
   "pt": {
     "title": "Período",
     "select": "Selecionar",

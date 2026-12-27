@@ -349,6 +349,13 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
     "loading": "Loading...",
     "pagination": "Showing :current: to :final: of :total: items"
   },
+  "es": {
+    "empty": "No se encontraron elementos",
+    "actions": "Acciones",
+    "filters": "Filtros:",
+    "loading": "Cargando...",
+    "pagination": "Mostrando :current: a :final: de :total: elementos"
+  },
   "pt": {
     "empty": "Nenhum item encontrado",
     "actions": "Ações",
