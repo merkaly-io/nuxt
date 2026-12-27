@@ -378,11 +378,10 @@ overrides it at runtime.
 (`nuxt dev` never sends events), without session recording, with `api_host: '/phog'` and
 `ui_host: 'https://us.posthog.com'`. It waits until the Auth0 session is known
 (`useAuth().isLoading` false) and identifies the user from `useAuth().claims`
-(`identify(sub, { email, name })`) in the `loaded` callback, before the initial
+(`identify(sub)`) in the `loaded` callback, before the initial
 pageview. With a session it also bootstraps the Auth0 id as the distinct id and,
 in `before_send`, adds `email` and `name` to the `$set` of every `$pageview`, so
-the person is created with them even when the pageview is ingested before the
-`identify` call: no event of a signed-in user lands on a person without email. An
+the pageview creates and updates the person, with no `$set` event of its own. An
 anonymous visitor (store) stays anonymous; on a later login the plugin calls
 `identify` and PostHog merges the earlier events into the person. It calls
 `posthog.reset()` on logout. The app can keep using `import posthog from 'posthog-js'` for
@@ -422,8 +421,9 @@ it PostHog ignores the group. Apps without a tenant reset the groups.
 
 The group key is the Auth0 organization id, so a store renamed stays the same
 group. Its properties come from each app, through the `merkaly:posthog:organization`
-hook, once `useOrganization().data` is loaded and again every time it reloads, so
-a rename reaches PostHog on the next visit. `name` is the label PostHog shows;
+hook, once `useOrganization().data` is loaded and again every time it reloads,
+but only when they changed since the last ones sent from that browser
+(`localStorage`), so a rename reaches PostHog on the next visit. `name` is the label PostHog shows;
 without it the group shows its id.
 
 ```ts

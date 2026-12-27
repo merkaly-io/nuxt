@@ -1,6 +1,6 @@
 import posthog from 'posthog-js';
 import type { CaptureResult } from 'posthog-js';
-import { until } from '@vueuse/core';
+import { until, useLocalStorage } from '@vueuse/core';
 import { computed, watch } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import type { NuxtApp } from '#app';
@@ -42,6 +42,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     return Boolean(role?.startsWith('MK_'));
   });
 
+  const sentGroup = useLocalStorage('merkaly:posthog:organization', ''); // last group properties sent from this browser
+
   const registerContext = () => { // super properties on every event, persisted in the shared *.merkaly.store cookie
     posthog.register({ internal: isStaff.value }); // every app, dashboard included
 
@@ -50,7 +52,12 @@ export default defineNuxtPlugin((nuxtApp) => {
       posthog.group('organization', organization.value); // the store as an entity (group analytics add-on)
 
       return void groupProperties(nuxtApp, organizationData.value).then((properties) => {
-        if (Object.keys(properties).length) posthog.group('organization', organization.value, properties); // $groupidentify: a rename updates the same group
+        const group = JSON.stringify({ id: organization.value, properties });
+
+        if (!Object.keys(properties).length || group === sentGroup.value) return;
+
+        posthog.group('organization', organization.value, properties); // $groupidentify only on a change: a rename updates the same group
+        sentGroup.value = group;
       });
     }
 
@@ -65,7 +72,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
 
-    posthog.identify(sub, personProperties());
+    posthog.identify(sub); // email and name go in every $pageview: no $set event on every page load
   };
 
   const withPerson = (event: CaptureResult) => { // the pageview creates the person with email and name, whatever arrives first
