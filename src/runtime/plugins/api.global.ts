@@ -133,6 +133,8 @@ export default defineNuxtPlugin(({ provide }) => {
     let result: T | undefined;
     let told = false; // a hook already gave the outcome to the caller
 
+    const reportHookError = (error: Error) => console.error(`[merkaly:api] a hook of ${url} threw`, error); // a bug in onSuccess and the like, never silent
+
     const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure
       told = true;
 
@@ -222,7 +224,11 @@ export default defineNuxtPlugin(({ provide }) => {
       retry: false,
 
       signal: options.controller?.signal,
-    }).catch((error: Error) => told || unauthorized ? undefined : failWithoutResponse(error, { request: url }).catch(() => undefined)); // told: already went to onError/onFatal and `error`; unauthorized: retried below. Else the connection was cut while the body was read
+    }).catch((error: Error) => {
+      if (unauthorized) return; // retried below
+      if (!told) return failWithoutResponse(error, { request: url }).catch(reportHookError); // the connection was cut while the body was read
+      if (error?.name !== 'FetchError') reportHookError(error); // a FetchError already went to onError/onFatal and `error`
+    });
 
     if (!unauthorized) return result;
 
