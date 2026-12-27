@@ -17,7 +17,7 @@ const props = defineProps({
 });
 
 const counter = useCounterUp(toRef(props, 'value'), {
-  decimals: props.maxFractionDigits ?? 0,
+  decimals: (props.maxFractionDigits ?? 0) + (props.type === 'percent' ? 2 : 0), // 0.25 is shown as 25%
 });
 
 const number = computed(() =>
