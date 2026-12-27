@@ -15,6 +15,19 @@ export interface PosthogOrganizationContext { // merkaly:posthog:organization, e
 
 const AUTHORIZATION_CLAIM = 'https://merka.ly/authorization'; // roles claim the Auth0 Action adds to the ID token
 
+const RESEND_MS = 24 * 60 * 60 * 1000; // a lost event is repaired the next day
+
+const useSendOnce = (key: string) => { // skips what this browser already sent today, unless it changed
+  const sent = useLocalStorage(key, { at: 0, value: '' });
+
+  return (value: string, send: () => void) => {
+    if (sent.value.value === value && Date.now() - sent.value.at < RESEND_MS) return;
+
+    send();
+    sent.value = { at: Date.now(), value };
+  };
+};
+
 const groupProperties = async (nuxtApp: NuxtApp, organization?: MerkalyOrganization) => { // empty until the organization loads
   const properties: Record<string, unknown> = {};
 
@@ -42,16 +55,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     return Boolean(role?.startsWith('MK_'));
   });
 
-  const sentGroup = useLocalStorage('merkaly:posthog:organization', ''); // last group properties sent from this browser
-
-  const sendGroupProperties = (id: string, properties: Record<string, unknown>) => { // $groupidentify only on a change (rename), not on every page load
-    const group = JSON.stringify({ id, properties });
-
-    if (!Object.keys(properties).length || group === sentGroup.value) return;
-
-    posthog.group('organization', id, properties);
-    sentGroup.value = group;
-  };
+  const sendPerson = useSendOnce('merkaly:posthog:person');
+  const sendOrganization = useSendOnce('merkaly:posthog:organization');
 
   const registerContext = () => { // super properties on every event, persisted in the shared *.merkaly.store cookie
     posthog.register({ internal: isStaff.value }); // every app, dashboard included
@@ -60,7 +65,11 @@ export default defineNuxtPlugin((nuxtApp) => {
       posthog.register({ organization_id: organization.value }); // the store the event belongs to
       posthog.group('organization', organization.value); // the store as an entity (group analytics add-on)
 
-      return void groupProperties(nuxtApp, organizationData.value).then(properties => sendGroupProperties(organization.value, properties));
+      return void groupProperties(nuxtApp, organizationData.value).then((properties) => {
+        if (!Object.keys(properties).length) return;
+
+        sendOrganization(JSON.stringify({ id: organization.value, properties }), () => posthog.group('organization', organization.value, properties)); // $groupidentify: a rename updates the same group
+      });
     }
 
     posthog.unregister('organization_id'); // no tenant (www, dashboard): never a stale one from the cookie
@@ -74,9 +83,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
 
-    const isKnown = posthog.get_distinct_id() === sub; // already this person in this browser
-
-    posthog.identify(sub, isKnown ? undefined : personProperties()); // known: no $set event, every $pageview carries email and name
+    posthog.identify(sub); // no properties: no $set event on every page load
+    sendPerson(sub, () => posthog.setPersonProperties(personProperties())); // a changed name arrives with the next $pageview
   };
 
   const withPerson = (event: CaptureResult) => { // the pageview creates the person with email and name, whatever arrives first
