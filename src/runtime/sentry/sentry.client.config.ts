@@ -15,10 +15,8 @@ function reportStartupErrors() { // the listeners of @sentry/nuxt come after the
   hook('app:created', stop);
 }
 
-if (!import.meta.dev) {
-  init({
-    ...getSentryOptions(dsn),
-    integrations: defaults => defaults.filter(({ name }) => name !== 'BrowserSession'), // only errors, no visits
-  });
-  reportStartupErrors();
-}
+init({
+  ...getSentryOptions(dsn),
+  integrations: defaults => defaults.filter(({ name }) => name !== 'BrowserSession'), // only errors, no visits
+});
+reportStartupErrors();

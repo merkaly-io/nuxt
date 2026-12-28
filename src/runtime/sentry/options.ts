@@ -38,7 +38,7 @@ export function getSentryOptions(dsn: string) { // errors only: no tracing, no r
       urlQueryParams: false, // the Auth0 callback carries the login code
       userInfo: false,
     },
-    dsn,
+    dsn: import.meta.dev ? '' : dsn, // dev never sends; undefined would fall back to SENTRY_DSN
     tracePropagationTargets: [], // no sentry-trace header in the api calls
   };
 }
