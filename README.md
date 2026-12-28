@@ -823,3 +823,8 @@ const $datagrid = useDatagrid<OrderEntity>(() => ({
 
 A plain object still works and keeps the previous behavior (static columns). Without
 `title` the header falls back to the column key in sentence case.
+
+While `$datagrid.loading` is true the table shows a small spinner: in the body when there are no
+rows yet, over the dimmed rows (no clicks, no focus) when there are. The `empty` slot and
+`empty-text` only show once the load is over, so the slot needs no loading state of its own. With
+`$datagrid.error` set and no `empty` slot, the table says that the items could not be loaded.
