@@ -1,22 +1,6 @@
-import { isNuxtError, useNuxtApp, useRuntimeConfig } from '#imports';
-import { captureException, init } from '@sentry/nuxt';
-import { getSentryOptions } from './options';
+import { useRuntimeConfig } from '#imports';
+import { init } from '@sentry/nuxt';
 
-const { dsn } = useRuntimeConfig().public.merkaly.sentry; // NUXT_PUBLIC_MERKALY_SENTRY_DSN; empty: Sentry starts and sends nothing
+const { dsn } = useRuntimeConfig().public.merkaly.sentry; // NUXT_PUBLIC_MERKALY_SENTRY_DSN
 
-function reportStartupErrors() { // the listeners of @sentry/nuxt come after the other plugins
-  const { hook } = useNuxtApp();
-  const stop = hook('app:error', (error) => {
-    if (isNuxtError(error) && (error.statusCode ?? 500) < 500) return; // a 404 page is not a failure, same as @sentry/nuxt
-
-    captureException(error);
-  });
-
-  hook('app:created', stop);
-}
-
-init({
-  ...getSentryOptions(dsn),
-  integrations: defaults => defaults.filter(({ name }) => name !== 'BrowserSession'), // only errors, no visits
-});
-reportStartupErrors();
+init({ dsn: import.meta.dev ? '' : dsn }); // dev never sends; undefined would fall back to SENTRY_DSN
