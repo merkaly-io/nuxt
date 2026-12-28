@@ -95,6 +95,7 @@ const MERKALY_ORG = 'merkaly';
 const PLAUSIBLE_API_HOST = 'https://analytics.merkaly.io';
 const FONT_AWESOME_KIT_URL = 'https://kit.fontawesome.com/55a4b2f4e1.js';
 const CONTENT_SECURITY_POLICY = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"; // no script-src yet: Font Awesome, Stripe, PostHog and Plausible load scripts
+const SENTRY_PLUGIN_ORDER = -50; // the first ones of Nuxt
 const STRICT_TRANSPORT_SECURITY = 'max-age=31536000'; // no includeSubDomains: a store's own domain may serve other sites over http
 
 const defaultOptions: MerkalyModuleOptions = {
@@ -174,7 +175,9 @@ function buildModuleDependencies(nuxt: Nuxt, options: MerkalyModuleOptions): Mod
     '@nuxt/eslint': {},
     '@nuxt/fonts': {},
     '@nuxt/image': {},
-    '@sentry/nuxt/module': {},
+    '@sentry/nuxt/module': {
+      defaults: configureSentryModule(options),
+    },
     '@vueuse/nuxt': {},
     'notivue/nuxt': {},
   };
@@ -336,6 +339,14 @@ function configurePlausible(nuxt: Nuxt, options: MerkalyModuleOptions) {
   }, nuxt.options.plausible || {});
 }
 
+function configureSentryModule(options: MerkalyModuleOptions) {
+  return {
+    buildTimeInstrumentation: false, // only used by tracing
+    configDir: createResolver(import.meta.url).resolve('./runtime/sentry'), // init of every app; sentry.*.config.ts files in the app root replace it
+    sourcemaps: { disable: !hasSentryBuildConfig(options) }, // nothing to upload them with
+  };
+}
+
 function configureSentry(nuxt: Nuxt, options: MerkalyModuleOptions) {
   nuxt.options.sentry = defu({
     authToken: options.sentry.token,
@@ -347,6 +358,12 @@ function configureSentry(nuxt: Nuxt, options: MerkalyModuleOptions) {
     client: 'hidden',
     server: true,
   };
+}
+
+function configureSentryOrder(nuxt: Nuxt) { // Sentry starts before the plugins of the module and the app
+  const plugin = nuxt.options.plugins.find(item => typeof item === 'object' && item.src.endsWith('sentry-client-config.mjs'));
+
+  if (plugin && typeof plugin === 'object') plugin.order = SENTRY_PLUGIN_ORDER;
 }
 
 function configureBootstrapVueNext(nuxt: Nuxt, components: BvnComponentProps) {
@@ -545,6 +562,7 @@ export default defineNuxtModule<MerkalyModuleOptions>({
 
     configureNuxtOptions(nuxt, options);
     configureFormStyles(nuxt, resolver);
+    configureSentryOrder(nuxt);
     await configureExternalIntegrations(nuxt, logger);
 
     registerRuntimeFeatures(options, resolver);
