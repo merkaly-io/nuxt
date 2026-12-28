@@ -564,14 +564,16 @@ each PostHog project.
 
 ## Sentry
 
-The module starts Sentry in the browser and on the server when the app has a DSN:
+The module always starts Sentry in production, in the browser and on the server, so
+`captureException`, `setUser` and the rest work in every app. It sends the errors only
+when the app has a DSN:
 
 ```bash
 NUXT_PUBLIC_MERKALY_SENTRY_DSN=https://<key>@<org>.ingest.us.sentry.io/<project>
 ```
 
-It is read at runtime; prerendered pages keep the value of the build. Without it, and
-in dev, Sentry does not start. Only errors are sent: no tracing, no replay, and no
+It is read at runtime; prerendered pages keep the value of the build. In dev Sentry
+does not start. Only errors are sent: no tracing, no replay, and no
 cookies, headers, bodies, query strings, IP, email or name. The user is only the Auth0
 id. An app with its own `sentry.client.config.ts` or `sentry.server.config.ts` in the
 root uses that file instead of the one of the module.

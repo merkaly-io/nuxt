@@ -2,7 +2,7 @@ import { useNuxtApp, useRuntimeConfig } from '#imports';
 import { captureException, init } from '@sentry/nuxt';
 import { getSentryOptions } from './options';
 
-const { dsn } = useRuntimeConfig().public.merkaly.sentry; // NUXT_PUBLIC_MERKALY_SENTRY_DSN
+const { dsn } = useRuntimeConfig().public.merkaly.sentry; // NUXT_PUBLIC_MERKALY_SENTRY_DSN; empty: Sentry starts and sends nothing
 
 function reportStartupErrors() { // the listeners of @sentry/nuxt come after the other plugins
   const { hook } = useNuxtApp();
@@ -11,7 +11,7 @@ function reportStartupErrors() { // the listeners of @sentry/nuxt come after the
   hook('app:created', stop);
 }
 
-if (dsn && !import.meta.dev) {
+if (!import.meta.dev) {
   init({
     ...getSentryOptions(dsn),
     integrations: defaults => defaults.filter(({ name }) => name !== 'BrowserSession'), // only errors, no visits
