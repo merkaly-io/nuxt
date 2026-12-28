@@ -1,7 +1,7 @@
 import type { Linter, Rule } from 'eslint';
 import type { Literal, ObjectExpression, Property } from 'estree';
 
-const LINK = /@(?:\.\w+)?:(\([^\s)]*\)|[^\s{@|()]+)/g; // @:key, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails
+const LINK = /(?<!\\|\{')@(?:\.\w+)?:(\([^\s)]*\)|[^\s{@|()]+)/g; // @:key, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails; \@ and {'@'} are plain text
 
 const linkedKeys: Rule.RuleModule = {
   meta: {
@@ -13,13 +13,13 @@ const linkedKeys: Rule.RuleModule = {
   create: (context) => ({
     'ExportDefaultDeclaration ObjectExpression'({ properties }: ObjectExpression) {
       const messages = properties.filter((property): property is Property => property.type === 'Property');
-      const keys = new Set(messages.map(({ key }) => key.type === 'Identifier' ? key.name : (key as Literal).value));
+      const keys = new Set(messages.map(({ key }) => key.type === 'Identifier' ? key.name : String((key as Literal).value)));
 
       messages.forEach(({ value }) => {
         if (value.type !== 'Literal') return;
 
         [...String(value.value).matchAll(LINK)]
-          .filter(([, key]) => !keys.has(key))
+          .filter(([, key]) => !keys.has(key!))
           .forEach(([, key]) => context.report({ data: { key: key! }, messageId: 'missing', node: value }));
       });
     },
