@@ -21,7 +21,7 @@ function reportMissingTranslation(locale: string, key: string) {
 }
 
 export default defineNuxtPlugin({
-  name: 'merkaly:i18n-missing',
+  name: 'merkaly:i18n:missing',
   // @ts-expect-error The plugin names of @nuxtjs/i18n aren't typed in this package
   dependsOn: ['i18n:plugin'], // addPlugin puts this one before it
   setup({ $i18n }) {
