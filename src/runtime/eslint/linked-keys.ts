@@ -1,0 +1,36 @@
+import type { Linter, Rule } from 'eslint';
+import type { Literal, ObjectExpression, Property } from 'estree';
+
+const LINK = /@(?:\.\w+)?:(\([^\s)]*\)|[^\s{@|()]+)/g; // @:key, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails
+
+const linkedKeys: Rule.RuleModule = {
+  meta: {
+    messages: { missing: 'The linked translation "{{ key }}" does not exist in this file.' },
+    schema: [],
+    type: 'problem',
+  },
+
+  create: (context) => ({
+    'ExportDefaultDeclaration ObjectExpression'({ properties }: ObjectExpression) {
+      const messages = properties.filter((property): property is Property => property.type === 'Property');
+      const keys = new Set(messages.map(({ key }) => key.type === 'Identifier' ? key.name : (key as Literal).value));
+
+      messages.forEach(({ value }) => {
+        if (value.type !== 'Literal') return;
+
+        [...String(value.value).matchAll(LINK)]
+          .filter(([, key]) => !keys.has(key))
+          .forEach(([, key]) => context.report({ data: { key: key! }, messageId: 'missing', node: value }));
+      });
+    },
+  }),
+};
+
+const config: Linter.Config = {
+  files: ['locales/*.ts'],
+  name: 'merkaly/linked-keys',
+  plugins: { merkaly: { rules: { 'linked-keys': linkedKeys } } },
+  rules: { 'merkaly/linked-keys': 'error' },
+};
+
+export default config;

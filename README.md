@@ -562,6 +562,14 @@ legitimate interest (LGPD art. 7, IX), declared in the privacy and cookie
 policies. Session recording stays off. Discarding client IPs is a setting of
 each PostHog project.
 
+## ESLint: linked translations
+
+The module adds the rule `merkaly/linked-keys` to the `.nuxt/eslint.config.mjs` of
+every app, with nothing to configure. It fails when a value in `locales/*.ts` links to
+a key that is not in the same file: `'navigation.title': '@:domain.missing.title'`.
+It reads `@:key` and `@.modifier:key`; `@:(key)` always fails, because it is vue-i18n 8
+syntax and is shown as plain text.
+
 ## Notifications and modals
 
 `useNotify()` is the standard for feedback and confirmations in every app:
