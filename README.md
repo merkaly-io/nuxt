@@ -562,6 +562,15 @@ legitimate interest (LGPD art. 7, IX), declared in the privacy and cookie
 policies. Session recording stays off. Discarding client IPs is a setting of
 each PostHog project.
 
+## Missing translations
+
+vue-i18n only warns about a missing key in dev. In production the module reports it
+from the browser and from SSR: a `console.error` and a Sentry issue per key and
+language (tags `i18n.key` and `i18n.locale`). Links to a missing key (`@:key`) are
+reported too. Each one is sent once per page load (once per process on the server)
+and the text on screen does not change. Without Sentry started, only the console
+shows it.
+
 ## Notifications and modals
 
 `useNotify()` is the standard for feedback and confirmations in every app:
