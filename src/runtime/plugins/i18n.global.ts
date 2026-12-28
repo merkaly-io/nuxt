@@ -27,6 +27,12 @@ export default defineNuxtPlugin({
   setup({ $i18n }) {
     if (import.meta.dev) return; // vue-i18n already warns in dev
 
-    ($i18n as Composer).setMissingHandler((locale, key) => reportMissingTranslation(locale, key)); // returns nothing: the text on screen stays the same
+    const composer = $i18n as Composer;
+
+    composer.setMissingHandler((locale, key) => { // returns nothing: the text on screen stays the same
+      if (!Object.keys(composer.getLocaleMessage(locale)).length) return; // the messages did not load: not one report per key
+
+      reportMissingTranslation(locale, key);
+    });
   },
 });
