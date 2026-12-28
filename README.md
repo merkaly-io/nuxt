@@ -562,12 +562,6 @@ legitimate interest (LGPD art. 7, IX), declared in the privacy and cookie
 policies. Session recording stays off. Discarding client IPs is a setting of
 each PostHog project.
 
-## Sentry
-
-The module starts Sentry in every app, in the browser and on the server. It sends errors
-in production when `NUXT_PUBLIC_MERKALY_SENTRY_DSN` is set; dev never sends. An app with
-its own `sentry.client.config.ts` or `sentry.server.config.ts` uses those files instead.
-
 ## Missing translations
 
 vue-i18n only warns about a missing key in dev. In production the module reports it
@@ -612,6 +606,12 @@ $notify.confirm({
 - Props already set in the app `bootstrap.config.ts` are defaults: do not repeat them.
 - `MKApp` translates the BootstrapVueNext texts it knows to the app language (local i18n block in `en`, `es`, `pt`):
   today `BButton.loadingText` ("Carregando..." instead of "Loading..."). A value in the app `bootstrap.config.ts` wins.
+
+## Sentry
+
+The module starts Sentry in every app, in the browser and on the server. It sends errors
+in production when `NUXT_PUBLIC_MERKALY_SENTRY_DSN` is set; dev never sends. An app with
+its own `sentry.client.config.ts` or `sentry.server.config.ts` uses those files instead.
 
 ## Money formatting
 
