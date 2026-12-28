@@ -1,15 +1,25 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/nuxt';
 
-const withoutQuery = (text: string) => text.replace(/\?[^\s"']*/g, '');
+const NOISY_BREADCRUMBS = ['console', 'ui.click', 'ui.input']; // logs and element titles can carry names, emails and urls
 
-function removeQueries(event: ErrorEvent) { // urlQueryParams skips the server error hook of @sentry/nuxt and the url in a FetchError message
+const withoutQuery = (text: string) => text.replace(/\?[^\s"]*/g, '');
+
+function removePersonalData(event: ErrorEvent) { // urlQueryParams skips the server error hook of @sentry/nuxt and the url in a FetchError message
   const context = event.contexts?.nuxt;
 
   if (event.transaction) event.transaction = withoutQuery(event.transaction);
   if (typeof context?.path === 'string') context.path = withoutQuery(context.path);
 
+  if (event.message) event.message = withoutQuery(event.message);
+
+  delete event.extra?.__serialized__; // a thrown object, e.g. the body of an api response
+
   event.exception?.values?.forEach((exception) => {
     if (exception.value) exception.value = withoutQuery(exception.value);
+
+    exception.stacktrace?.frames?.forEach((frame) => {
+      if (frame.filename) frame.filename = withoutQuery(frame.filename); // the page url when the error has no stack
+    });
   });
 
   return event;
@@ -17,8 +27,8 @@ function removeQueries(event: ErrorEvent) { // urlQueryParams skips the server e
 
 export function getSentryOptions(dsn: string) { // errors only: no tracing, no replay
   return {
-    beforeBreadcrumb: (breadcrumb: Breadcrumb) => breadcrumb.category === 'console' ? null : breadcrumb, // logs can carry urls and form data
-    beforeSend: removeQueries,
+    beforeBreadcrumb: (breadcrumb: Breadcrumb) => NOISY_BREADCRUMBS.includes(breadcrumb.category ?? '') ? null : breadcrumb,
+    beforeSend: removePersonalData,
     dataCollection: { // on by default since Sentry 11
       cookies: false,
       databaseQueryData: false,
