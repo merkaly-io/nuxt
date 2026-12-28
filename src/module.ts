@@ -360,11 +360,17 @@ function configureSentry(nuxt: Nuxt, options: MerkalyModuleOptions) {
   };
 }
 
-function configureSentryOrder(nuxt: Nuxt) { // Sentry starts before the plugins of the module and the app
+function configureSentryStart(nuxt: Nuxt) { // Sentry starts before the plugins of the module and the app
   nuxt.hook('modules:done', () => { // @sentry/nuxt adds its plugin after this setup
     const plugin = nuxt.options.plugins.find(item => typeof item === 'object' && item.src.endsWith('sentry-client-config.mjs'));
+    const template = nuxt.options.build.templates.find(({ filename }) => filename === 'sentry-client-config.mjs');
 
-    if (plugin && typeof plugin === 'object') plugin.order = SENTRY_PLUGIN_ORDER;
+    if (!plugin || typeof plugin === 'string' || !template?.getContents) return;
+
+    const { getContents } = template;
+
+    plugin.order = SENTRY_PLUGIN_ORDER;
+    template.getContents = async data => (await getContents(data)).replace(/await import\(.*\)/, '$&.catch(console.error)'); // its chunk may fail to download: the app starts without Sentry
   });
 }
 
@@ -564,7 +570,7 @@ export default defineNuxtModule<MerkalyModuleOptions>({
 
     configureNuxtOptions(nuxt, options);
     configureFormStyles(nuxt, resolver);
-    configureSentryOrder(nuxt);
+    configureSentryStart(nuxt);
     await configureExternalIntegrations(nuxt, logger);
 
     registerRuntimeFeatures(options, resolver);
