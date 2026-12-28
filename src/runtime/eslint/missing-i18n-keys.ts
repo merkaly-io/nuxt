@@ -3,7 +3,7 @@ import type { Literal, ObjectExpression, Property } from 'estree';
 
 const LINK = /(?<!\\|\{')@(?:\.\w+)?:(?:\{'([^']*)'\}|(\([^\s)]*\)|[^ {@|()]+))/g; // @:key, @:{'key'}, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails; \@ and {'@'} are plain text
 
-const linkedKeys: Rule.RuleModule = {
+const missingI18nKeys: Rule.RuleModule = {
   meta: {
     messages: { missing: 'The linked translation "{{ key }}" does not exist in this file.' },
     schema: [],
@@ -29,9 +29,9 @@ const linkedKeys: Rule.RuleModule = {
 
 const config: Linter.Config = {
   files: ['locales/*.ts'],
-  name: 'merkaly/linked-keys',
-  plugins: { merkaly: { rules: { 'linked-keys': linkedKeys } } },
-  rules: { 'merkaly/linked-keys': 'error' },
+  name: 'merkaly/missing-i18n-keys',
+  plugins: { merkaly: { rules: { 'missing-i18n-keys': missingI18nKeys } } },
+  rules: { 'merkaly/missing-i18n-keys': 'error' },
 };
 
 export default config;

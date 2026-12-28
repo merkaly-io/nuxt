@@ -500,10 +500,10 @@ function configureEslint(nuxt: Nuxt, resolver: Resolver) {
     addons.push({
       name: MODULE_NAME,
       getConfigs: async () => ({
-        configs: ['merkalyLinkedKeys'],
+        configs: ['merkalyMissingI18nKeys'],
         imports: [{
-          as: 'merkalyLinkedKeys',
-          from: await resolver.resolvePath('./runtime/eslint/linked-keys'), // Node needs the extension
+          as: 'merkalyMissingI18nKeys',
+          from: await resolver.resolvePath('./runtime/eslint/missing-i18n-keys'), // Node needs the extension
           name: 'default',
         }],
       }),
