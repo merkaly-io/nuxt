@@ -577,6 +577,16 @@ sent: no tracing, no replay, and no cookies, headers, bodies, query strings, IP,
 name. The user is only the Auth0 id. An app with its own `sentry.client.config.ts` or
 `sentry.server.config.ts` in the root uses that file instead of the one of the module.
 
+## Missing translations
+
+vue-i18n only warns about a missing key in dev. In production the module reports it
+from the browser and from SSR: a `console.error` and a Sentry issue per key and
+language (tags `i18n.key` and `i18n.locale`). Links to a missing key (`@:key`) are
+reported too. It covers the locale files of the app, not the `<i18n>` blocks of a
+component. Each one is sent once per page load (once per process on the server)
+and the text on screen does not change. Without Sentry started, only the console
+shows it.
+
 ## Notifications and modals
 
 `useNotify()` is the standard for feedback and confirmations in every app:
