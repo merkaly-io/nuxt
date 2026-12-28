@@ -1,7 +1,7 @@
 import type { Linter, Rule } from 'eslint';
 import type { Literal, ObjectExpression, Property } from 'estree';
 
-const LINK = /(?<!\\|\{')@(?:\.\w+)?:(\([^\s)]*\)|[^\s{@|()]+)/g; // @:key, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails; \@ and {'@'} are plain text
+const LINK = /(?<!\\|\{')@(?:\.\w+)?:(?:\{'([^']*)'\}|(\([^\s)]*\)|[^ {@|()]+))/g; // @:key, @:{'key'}, @.modifier:key; @:(key) is vue-i18n 8 syntax and never resolves, so it always fails; \@ and {'@'} are plain text
 
 const linkedKeys: Rule.RuleModule = {
   meta: {
@@ -19,8 +19,9 @@ const linkedKeys: Rule.RuleModule = {
         if (value.type !== 'Literal') return;
 
         [...String(value.value).matchAll(LINK)]
-          .filter(([, key]) => !keys.has(key!))
-          .forEach(([, key]) => context.report({ data: { key: key! }, messageId: 'missing', node: value }));
+          .map(([, literal, key]) => (literal ?? key)!)
+          .filter(key => !keys.has(key))
+          .forEach(key => context.report({ data: { key }, messageId: 'missing', node: value }));
       });
     },
   }),
