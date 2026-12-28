@@ -206,7 +206,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
         :show="isReloading"
         variant="transparent">
         <template #overlay>
-          <BSpinner :label="t('loading')" small variant="secondary" />
+          <BSpinner :label="t('loading')" class="text-body-secondary" small />
         </template>
 
         <BTableSimple
@@ -242,7 +242,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
           <BTbody v-if="!visibleItems.length">
             <BTd :colspan="tableColspan">
               <div v-if="isFirstLoad" class="text-center py-4">
-                <BSpinner :label="t('loading')" small variant="secondary" />
+                <BSpinner :label="t('loading')" class="text-body-secondary" small />
               </div>
 
               <slot v-else name="empty">
