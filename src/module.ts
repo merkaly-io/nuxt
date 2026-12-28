@@ -499,6 +499,22 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
   });
 }
 
+function configureEslint(nuxt: Nuxt, resolver: Resolver) {
+  nuxt.hook('eslint:config:addons', addons => { // rules of every app, added to its .nuxt/eslint.config.mjs
+    addons.push({
+      name: MODULE_NAME,
+      getConfigs: async () => ({
+        configs: ['merkalyMissingI18nKeys'],
+        imports: [{
+          as: 'merkalyMissingI18nKeys',
+          from: await resolver.resolvePath('./runtime/eslint/missing-i18n-keys'), // Node needs the extension
+          name: 'default',
+        }],
+      }),
+    });
+  });
+}
+
 async function loadBootstrapConfig(nuxt: Nuxt): Promise<BvnComponentProps> {
   const rootDirResolver = createResolver(nuxt.options.rootDir);
   const bootstrapConfigPath = rootDirResolver.resolve('bootstrap.config.ts');
@@ -549,6 +565,7 @@ export default defineNuxtModule<MerkalyModuleOptions>({
 
     configureNuxtOptions(nuxt, options);
     configureFormStyles(nuxt, resolver);
+    configureEslint(nuxt, resolver);
     await configureExternalIntegrations(nuxt, logger);
 
     registerRuntimeFeatures(options, resolver);
