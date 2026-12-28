@@ -459,6 +459,10 @@ function registerRuntimeFeatures(options: MerkalyModuleOptions, resolver: Resolv
     addPlugin({ src: resolver.resolve('./runtime/plugins/posthog.client') });
   }
 
+  if (hasI18nConfig(options)) {
+    addPlugin({ src: resolver.resolve('./runtime/plugins/i18n.global') }); // missing translations in production
+  }
+
   addServerPlugin(resolver.resolve('./runtime/server/plugins/runtime-config')); // fails the boot when required env vars are missing
   addServerPlugin(resolver.resolve('./runtime/server/plugins/powered-by')); // drops x-powered-by: Nuxt
 
