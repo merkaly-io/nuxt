@@ -1,4 +1,4 @@
-import { useNuxtApp, useRuntimeConfig } from '#imports';
+import { isNuxtError, useNuxtApp, useRuntimeConfig } from '#imports';
 import { captureException, init } from '@sentry/nuxt';
 import { getSentryOptions } from './options';
 
@@ -6,7 +6,11 @@ const { dsn } = useRuntimeConfig().public.merkaly.sentry; // NUXT_PUBLIC_MERKALY
 
 function reportStartupErrors() { // the listeners of @sentry/nuxt come after the other plugins
   const { hook } = useNuxtApp();
-  const stop = hook('app:error', error => void captureException(error));
+  const stop = hook('app:error', (error) => {
+    if (isNuxtError(error) && (error.statusCode ?? 500) < 500) return; // a 404 page is not a failure, same as @sentry/nuxt
+
+    captureException(error);
+  });
 
   hook('app:created', stop);
 }
