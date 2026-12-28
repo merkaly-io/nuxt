@@ -573,9 +573,10 @@ NUXT_PUBLIC_MERKALY_SENTRY_DSN=https://<key>@<org>.ingest.us.sentry.io/<project>
 ```
 
 It is read at runtime; prerendered pages keep the value of the build. Only errors are
-sent: no tracing, no replay, and no cookies, headers, bodies, query strings, IP, email or
-name. The user is only the Auth0 id. An app with its own `sentry.client.config.ts` or
-`sentry.server.config.ts` in the root uses that file instead of the one of the module.
+sent: no tracing, no replay, and no cookies, headers, bodies or IP. Each error carries
+the signed-in user (Auth0 id, email and name) and the tag `organization_id`, the active
+organization, the same name PostHog uses. An app with its own `sentry.client.config.ts`
+or `sentry.server.config.ts` in the root uses that file instead of the one of the module.
 
 ## Missing translations
 
@@ -584,7 +585,7 @@ from the browser and from SSR: a `console.error` and a Sentry issue per key and
 language (tags `i18n.key` and `i18n.locale`). Links to a missing key (`@:key`) are
 reported too. It covers the locale files of the app, not the `<i18n>` blocks of a
 component. Each one is sent once per page load (once per process on the server)
-and the text on screen does not change. Without Sentry started, only the console
+and the text on screen does not change. Without a Sentry DSN, only the console
 shows it.
 
 ## Notifications and modals
