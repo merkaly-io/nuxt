@@ -80,6 +80,9 @@ const visibleItems = computed(() => {
   return rows.value.slice(start, paginationText.value.values.final);
 });
 
+const isFirstLoad = computed(() => $datagrid.value.loading && !visibleItems.value.length); // no rows yet: the spinner takes their place
+const isReloading = computed(() => $datagrid.value.loading && !isFirstLoad.value); // the rows stay, dimmed
+
 const selectionState = computed(() => {
   const selectedItems: G[] = [];
 
@@ -141,7 +144,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
 <template>
   <BCard no-body>
-    <BCardHeader v-if="!props.hideHeader" class="d-flex flex-wrap justify-content-between align-items-center position-relative">
+    <BCardHeader v-if="!props.hideHeader" class="d-flex flex-wrap justify-content-between align-items-center">
       <BCardTitle class="d-flex align-items-center my-2 me-2">
         <div v-if="hasBulkSlot && !props.hideSelect && selectionState.selectedCount" class="w-35px">
           <DropdownIcon icon="caret-down" toggle-class="p-2">
@@ -193,107 +196,118 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
           </BButton>
         </template>
       </div>
-
-      <BProgress
-        v-if="$datagrid.loading"
-        :value="100"
-        animated
-        class="rounded-0 position-absolute w-100 start-0"
-        height="5px"
-        style="bottom: -6px; z-index: 10" />
     </BCardHeader>
 
     <BCardBody>
-      <BTableSimple
-        :class="{ 'h-100': !visibleItems.length || $datagrid.loading }"
-        class="mb-0 overflow-auto"
-        responsive="lg"
-        table-class="align-middle table-row-dashed fs-6 gy-5 h-100">
-        <BThead class="sticky-top z-index-1 align-middle">
-          <BTr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0">
-            <BTh v-if="hasDetailsSlot" class="w-25px" style="padding: unset !important;" />
+      <BOverlay
+        :aria-busy="$datagrid.loading"
+        :blur="null"
+        :class="{ 'h-100': !visibleItems.length }"
+        :show="isReloading"
+        variant="transparent">
+        <template #overlay>
+          <BSpinner :label="t('loading')" small variant="secondary" />
+        </template>
 
-            <BTh v-if="!props.hideSelect" class="w-40px px-0">
-              <BFormCheckbox
-                :disabled="$datagrid.loading"
-                :indeterminate="selectionState.checkboxAllAttrs.indeterminate"
-                :model-value="selectionState.allChecked"
-                class="form-check-sm form-check-custom cell-checkbox"
-                @update:model-value="toggleCheckAll()" />
-            </BTh>
+        <BTableSimple
+          :class="{ 'h-100': !visibleItems.length }"
+          class="mb-0 overflow-auto"
+          responsive="lg"
+          table-class="align-middle table-row-dashed fs-6 gy-5 h-100">
+          <BThead class="sticky-top z-index-1 align-middle">
+            <BTr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0">
+              <BTh v-if="hasDetailsSlot" class="w-25px" style="padding: unset !important;" />
 
-            <template v-for="[key, column] in visibleColumns" :key="key">
-              <BTh :class="['text-muted text-nowrap', column.class, column.thClass]">
-                <slot :name="`head[${key}]`" v-bind="{ column, key }">
-                  <span v-text="column.title ?? sentenceCase(key)" />
-                </slot>
-              </BTh>
-            </template>
-
-            <BTh v-if="hasActionsSlot" class="text-end px-3" />
-          </BTr>
-        </BThead>
-
-        <BTbody v-if="!visibleItems.length">
-          <BTd :colspan="tableColspan">
-            <slot name="empty">
-              <div class="text-center text-muted" v-text="props.emptyText ?? t('empty')" />
-            </slot>
-          </BTd>
-        </BTbody>
-
-        <BTbody v-else class="fw-semibold text-gray-600 text-nowrap">
-          <template v-for="(item, idx) in visibleItems" :key="getRowKey(item, idx)">
-            <BTr v-bind="getRowAttrs(item, idx)">
-              <BTd v-if="hasDetailsSlot" class="w-25px" style="padding: unset !important;">
-                <BButton
-                  class="w-25px h-100 rounded-0 p-0 border-end border-dashed"
-                  size="sm"
-                  variant="none"
-                  @click="toggleDetails(item)">
-                  <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm" variant="muted" />
-                </BButton>
-              </BTd>
-
-              <BTd v-if="!props.hideSelect" class="w-40px px-0">
+              <BTh v-if="!props.hideSelect" class="w-40px px-0">
                 <BFormCheckbox
-                  v-model="item._checked"
                   :disabled="$datagrid.loading"
-                  class="form-check-sm form-check-custom cell-checkbox" />
-              </BTd>
+                  :indeterminate="selectionState.checkboxAllAttrs.indeterminate"
+                  :model-value="selectionState.allChecked"
+                  class="form-check-sm form-check-custom cell-checkbox"
+                  @update:model-value="toggleCheckAll()" />
+              </BTh>
 
               <template v-for="[key, column] in visibleColumns" :key="key">
-                <BTd :class="[column.class, column.tdClass]">
-                  <slot :name="`row[${key}]`" v-bind="{ column, idx, item, key }">
-                    <span v-text="column.getter?.(item) ?? getItemValue(item, key)" />
+                <BTh :class="['text-muted text-nowrap', column.class, column.thClass]">
+                  <slot :name="`head[${key}]`" v-bind="{ column, key }">
+                    <span v-text="column.title ?? sentenceCase(key)" />
                   </slot>
-                </BTd>
+                </BTh>
               </template>
 
-              <BTd v-if="hasActionsSlot" class="text-end px-3">
-                <DropdownIcon :text="t('actions')" icon="caret-down" toggle-class="py-1 px-3" variant="light-dark">
-                  <slot :index="idx" :item="item" name="actions" />
-                </DropdownIcon>
-              </BTd>
+              <BTh v-if="hasActionsSlot" class="text-end px-3" />
             </BTr>
+          </BThead>
 
-            <BTr v-if="hasDetailsSlot && item._showDetails">
-              <BTd :colspan="tableColspan" class="p-0">
-                <slot
-                  :index="idx"
-                  :item="item"
-                  :toggle-details="() => toggleDetails(item)"
-                  name="details" />
-              </BTd>
-            </BTr>
-          </template>
-        </BTbody>
+          <BTbody v-if="!visibleItems.length">
+            <BTd :colspan="tableColspan">
+              <div v-if="isFirstLoad" class="text-center py-4">
+                <BSpinner :label="t('loading')" small variant="secondary" />
+              </div>
 
-        <BTfoot>
-          <slot name="tfoot" />
-        </BTfoot>
+              <slot v-else name="empty">
+                <div class="text-center text-muted" v-text="$datagrid.error ? t('error') : (props.emptyText ?? t('empty'))" />
+              </slot>
+            </BTd>
+          </BTbody>
 
-      </BTableSimple>
+          <BTbody
+            v-else
+            :class="{ 'opacity-50': $datagrid.loading }"
+            :inert="$datagrid.loading"
+            class="fw-semibold text-gray-600 text-nowrap">
+            <template v-for="(item, idx) in visibleItems" :key="getRowKey(item, idx)">
+              <BTr v-bind="getRowAttrs(item, idx)">
+                <BTd v-if="hasDetailsSlot" class="w-25px" style="padding: unset !important;">
+                  <BButton
+                    class="w-25px h-100 rounded-0 p-0 border-end border-dashed"
+                    size="sm"
+                    variant="none"
+                    @click="toggleDetails(item)">
+                    <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" class="p-0" size="sm" variant="muted" />
+                  </BButton>
+                </BTd>
+
+                <BTd v-if="!props.hideSelect" class="w-40px px-0">
+                  <BFormCheckbox
+                    v-model="item._checked"
+                    :disabled="$datagrid.loading"
+                    class="form-check-sm form-check-custom cell-checkbox" />
+                </BTd>
+
+                <template v-for="[key, column] in visibleColumns" :key="key">
+                  <BTd :class="[column.class, column.tdClass]">
+                    <slot :name="`row[${key}]`" v-bind="{ column, idx, item, key }">
+                      <span v-text="column.getter?.(item) ?? getItemValue(item, key)" />
+                    </slot>
+                  </BTd>
+                </template>
+
+                <BTd v-if="hasActionsSlot" class="text-end px-3">
+                  <DropdownIcon :text="t('actions')" icon="caret-down" toggle-class="py-1 px-3" variant="light-dark">
+                    <slot :index="idx" :item="item" name="actions" />
+                  </DropdownIcon>
+                </BTd>
+              </BTr>
+
+              <BTr v-if="hasDetailsSlot && item._showDetails">
+                <BTd :colspan="tableColspan" class="p-0">
+                  <slot
+                    :index="idx"
+                    :item="item"
+                    :toggle-details="() => toggleDetails(item)"
+                    name="details" />
+                </BTd>
+              </BTr>
+            </template>
+          </BTbody>
+
+          <BTfoot>
+            <slot name="tfoot" />
+          </BTfoot>
+
+        </BTableSimple>
+      </BOverlay>
     </BCardBody>
 
     <BCardFooter v-if="!props.hideFooter">
@@ -305,7 +319,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
             <BFormSelect v-model="$datagrid.limit" :options="[$datagrid.limit]" class="form-select-solid" disabled size="sm" />
           </BCol>
 
-          <BCol v-show="!$datagrid.loading" cols="auto">
+          <BCol v-show="!isFirstLoad" cols="auto">
             <BPagination
               v-model="$datagrid.page"
               :disabled="$datagrid.loading"
@@ -317,8 +331,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
           </BCol>
 
           <BCol class="text-muted" cols="auto">
-            <span v-if="$datagrid.loading" v-text="t('loading')" />
-            <FormatText v-else :template="paginationText.template" :values="paginationText.values" />
+            <FormatText v-if="!isFirstLoad" :template="paginationText.template" :values="paginationText.values" />
           </BCol>
         </BRow>
       </template>
@@ -344,6 +357,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 {
   "en": {
     "empty": "No items found",
+    "error": "The items could not be loaded",
     "actions": "Actions",
     "filters": "Filters:",
     "loading": "Loading...",
@@ -351,6 +365,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
   },
   "es": {
     "empty": "No se encontraron elementos",
+    "error": "No se pudieron cargar los elementos",
     "actions": "Acciones",
     "filters": "Filtros:",
     "loading": "Cargando...",
@@ -358,6 +373,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
   },
   "pt": {
     "empty": "Nenhum item encontrado",
+    "error": "Não foi possível carregar os itens",
     "actions": "Ações",
     "filters": "Filtros:",
     "loading": "Carregando...",
