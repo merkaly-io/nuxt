@@ -361,9 +361,11 @@ function configureSentry(nuxt: Nuxt, options: MerkalyModuleOptions) {
 }
 
 function configureSentryOrder(nuxt: Nuxt) { // Sentry starts before the plugins of the module and the app
-  const plugin = nuxt.options.plugins.find(item => typeof item === 'object' && item.src.endsWith('sentry-client-config.mjs'));
+  nuxt.hook('modules:done', () => { // @sentry/nuxt adds its plugin after this setup
+    const plugin = nuxt.options.plugins.find(item => typeof item === 'object' && item.src.endsWith('sentry-client-config.mjs'));
 
-  if (plugin && typeof plugin === 'object') plugin.order = SENTRY_PLUGIN_ORDER;
+    if (plugin && typeof plugin === 'object') plugin.order = SENTRY_PLUGIN_ORDER;
+  });
 }
 
 function configureBootstrapVueNext(nuxt: Nuxt, components: BvnComponentProps) {
