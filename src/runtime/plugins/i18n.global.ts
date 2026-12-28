@@ -30,7 +30,7 @@ export default defineNuxtPlugin({
     const composer = $i18n as Composer;
 
     composer.setMissingHandler((locale, key) => { // returns nothing: the text on screen stays the same
-      if (!Object.keys(composer.getLocaleMessage(locale)).length) return; // the messages did not load: not one report per key
+      if (!Object.keys(composer.getLocaleMessage(composer.locale.value)).length) return; // the messages did not load: not one report per key
 
       reportMissingTranslation(locale, key);
     });
