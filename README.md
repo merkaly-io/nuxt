@@ -616,6 +616,12 @@ $notify.confirm({
 - `MKApp` translates the BootstrapVueNext texts it knows to the app language (local i18n block in `en`, `es`, `pt`):
   today `BButton.loadingText` ("Carregando..." instead of "Loading..."). A value in the app `bootstrap.config.ts` wins.
 
+## Sentry
+
+The module starts Sentry in every app, in the browser and on the server. It sends errors
+in production when `NUXT_PUBLIC_MERKALY_SENTRY_DSN` is set; dev never sends. An app with
+its own `sentry.client.config.ts` or `sentry.server.config.ts` uses those files instead.
+
 ## Money formatting
 
 Money in Merkaly is stored as **integer cents**. `MKFormatMoney`, `MKInputMoney`,

@@ -174,7 +174,9 @@ function buildModuleDependencies(nuxt: Nuxt, options: MerkalyModuleOptions): Mod
     '@nuxt/eslint': {},
     '@nuxt/fonts': {},
     '@nuxt/image': {},
-    '@sentry/nuxt/module': {},
+    '@sentry/nuxt/module': {
+      defaults: { configDir: createResolver(import.meta.url).resolve('./runtime/sentry') }, // init of every app
+    },
     '@vueuse/nuxt': {},
     'notivue/nuxt': {},
   };
