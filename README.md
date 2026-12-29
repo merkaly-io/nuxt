@@ -532,7 +532,21 @@ hydration mismatch):
 Plain Bootstrap 5 classes (`position-fixed`, `bg-body`, `border`, `rounded-3`, `shadow-lg`, buttons
 `primary`, `outline-secondary`, `link`), so it follows the theme of each app.
 Texts in pt, es and en ship with the component (local i18n), the app adds no
-keys.
+keys. An app whose cookies need another explanation replaces only the texts it
+passes in `consent.messages`, by locale code; the rest stay as they are:
+
+```ts
+merkaly: {
+  consent: {
+    messages: {
+      en: { ads: { description: 'Ads chosen from your interests (Example Ads).' } },
+    },
+  },
+}
+```
+
+The keys are the ones of the `ConsentMessages` type (`src/module.ts`), shared by
+the banner and the modal.
 
 In the footer, a link that reopens the choice:
 

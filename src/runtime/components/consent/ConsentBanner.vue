@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n';
 
 // MKConsentBanner, mounted by MKApp: floating cookie bar until the visitor decides; Personalizar opens MKConsentModal
 const { acceptAll, decided, openPreferences, rejectOptional } = useConsent();
-const { t } = useI18n({ useScope: 'local' });
+const { mergeLocaleMessage, t } = useI18n({ useScope: 'local' });
 const { public: $config } = useRuntimeConfig();
 const { $localePath } = useNuxtApp() as { $localePath?: (path: string) => string }; // only with i18n
+
+Object.entries($config.merkaly.consent?.messages ?? {}).forEach(([locale, messages]) => mergeLocaleMessage(locale, messages)); // texts of the app
 
 const policyUrl = $config.merkaly.consent?.policyUrl; // an app path or an absolute URL; unset: no link
 
