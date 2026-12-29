@@ -1,11 +1,14 @@
 <script lang="ts" setup>
-import { reactive, useConsent } from '#imports';
+import { reactive, useConsent, useRuntimeConfig } from '#imports';
 import { useI18n } from 'vue-i18n';
 import type { ConsentChoice } from '../../composables/useConsent';
 
 // MKConsentModal, created by useConsent().openPreferences() with useModal (async chunk); closes itself after saving
 const { acceptAll, ads, decided, savePreferences } = useConsent();
-const { t } = useI18n({ useScope: 'local' });
+const { mergeLocaleMessage, t } = useI18n({ useScope: 'local' });
+const { public: $config } = useRuntimeConfig();
+
+Object.entries($config.merkaly.consent?.messages ?? {}).forEach(([locale, messages]) => mergeLocaleMessage(locale, messages)); // texts of the app
 
 const choice = reactive<ConsentChoice>({ ads: decided.value ? ads.value : true }); // created on every opening: saved choice, or on by default
 

@@ -41,6 +41,19 @@ export interface MerkalyI18nLocale {
   name: string;
 }
 
+export interface ConsentMessages { // same keys as the i18n blocks of ConsentBanner and ConsentModal
+  acceptAll?: string;
+  ads?: { description?: string; title?: string };
+  customize?: string;
+  intro?: string;
+  message?: string;
+  necessary?: { description?: string; title?: string };
+  policy?: string;
+  reject?: string;
+  save?: string;
+  title?: string;
+}
+
 export interface MerkalyModuleOptions {
   api: {
     url: string;
@@ -59,6 +72,7 @@ export interface MerkalyModuleOptions {
   };
   consent?: { // LGPD cookie consent, mounted by MKApp
     enabled?: boolean; // false: no banner (personalized ads stay off)
+    messages?: Record<string, ConsentMessages>; // by locale code, replaces only the given texts of the banner and the modal
     policyUrl?: string; // cookie policy linked by the banner, no default; NUXT_PUBLIC_MERKALY_CONSENT_POLICY_URL overrides it
   };
   i18n?: {
@@ -115,6 +129,7 @@ const defaultOptions: MerkalyModuleOptions = {
   },
   consent: {
     enabled: true,
+    messages: {}, // the component texts
     policyUrl: '', // no default: a made-up path would 404
   },
   i18n: {
