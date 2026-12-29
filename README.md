@@ -57,7 +57,7 @@ The app mounts (and `MKApp` renders its default slot) only after the last stage,
 
 | Surface | Login | Tenant | Boot |
 |---|---|---|---|
-| admin | required | required | `merkaly:tenant` creates the session and sets the tenant; then organization (`/settings/organization`) and user (`/auth/me`). Without a session the auth middleware redirects to login. |
+| admin | required | required | `merkaly:tenant` creates the session and sets the tenant; then organization (`/settings/organization`) and user (`/auth/me`). Without a session the auth middleware redirects to the callback page and only `MKAuth` starts the login, with the page asked for as its target. |
 | dashboard | required | not used | `merkaly:auth` loads the session; then user if it declares a loader. Without a session it redirects to login. |
 | store | optional | required | `merkaly:tenant` resolves the store from the host (public); then organization (`/company`, public, also during SSR); user only for a signed-in buyer. Protected pages (account, checkout) ask for login. |
 | www | optional | not used | No hooks and no loaders; anonymous or signed-in. |

@@ -68,6 +68,12 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     return !(typeof requiresAuth === 'boolean' ? requiresAuth : $config.merkaly.auth0.requiresAuth);
   };
 
+  const login = () => {
+    if (isStarting.value && location.pathname === callbackPath) return; // boot: the auth middleware got here first and MKAuth logs in with the page asked for
+
+    return auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
+  };
+
   const startSession = async () => {
     if (claims.value && !token.value && tokenError && !NO_SESSION_ERRORS.includes(tokenError.error)) {
       if (!isPublicPage()) return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
@@ -81,12 +87,12 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       await self0.logout({ openUrl: false });
 
       if ($config.merkaly.auth0.requiresAuth) { // protected surface: back to login, never a tokenless session call
-        return auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
+        return login();
       }
     }
 
     if (!claims.value && $config.merkaly.auth0.requiresAuth) { // anonymous on a protected surface: to login, never a tokenless session call (401 shown as "Access denied")
-      return auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
+      return login();
     }
 
     return initTenantContext();
