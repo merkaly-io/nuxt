@@ -16,7 +16,7 @@ function signIn() {
 </script>
 
 <template>
-  <BModal :model-value="isExpired" :title="t('title')" centered no-close-on-backdrop no-close-on-esc no-header-close>
+  <BModal :model-value="isExpired" :title="t('title')" centered lazy no-close-on-backdrop no-close-on-esc no-header-close>
     <p class="mb-0" v-text="t('message')" />
 
     <template #footer>
