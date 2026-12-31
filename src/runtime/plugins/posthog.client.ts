@@ -2,11 +2,12 @@ import posthog from 'posthog-js';
 import type { CaptureResult, LogAttributes, LogAttributeValue } from 'posthog-js';
 import { until, useLocalStorage } from '@vueuse/core';
 import { computed, watch } from '#imports';
-import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
+import { defineNuxtPlugin, useError, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import type { NuxtApp } from '#app';
 import { useAuth } from '../composables/useAuth';
 import { useLogger } from '../composables/useLogger';
 import { useOrganization } from '../composables/useOrganization';
+import { getCallbackPath } from '../internal/authUrls';
 import type { MerkalyOrganization } from '../internal/state';
 
 const logger = useLogger('posthog');
@@ -43,8 +44,9 @@ export default defineNuxtPlugin((nuxtApp) => {
     return;
   }
 
-  const { claims, isLoading } = useAuth();
+  const { claims, error: authError, isLoading } = useAuth();
   const { data: organizationData, id: organization } = useOrganization();
+  const isCallback = location.pathname === getCallbackPath($config.merkaly.auth0.callbackUrl); // the page was opened by Auth0, with the login data in the URL
 
   const isStaff = computed(() => { // MK_* roles: Merkaly staff, filtered out as internal in PostHog
     const [role] = (claims.value?.[AUTHORIZATION_CLAIM] as { roles?: string[] } | undefined)?.roles ?? []; // one role per user
@@ -118,6 +120,8 @@ export default defineNuxtPlugin((nuxtApp) => {
         registerContext();
         identifyUser();
       },
+      custom_personal_data_properties: ['code', 'error_description', 'state'], // masked in every URL property
+      mask_personal_data_properties: isCallback,
       logs: { environment: 'production', serviceName: location.hostname }, // only what goes through useLogger, never the whole console
       rageclick: false,
       ui_host: 'https://us.posthog.com',
@@ -139,10 +143,13 @@ export default defineNuxtPlugin((nuxtApp) => {
     });
   };
 
+  const nuxtError = useError();
+  const hasFailed = () => Boolean(authError.value || (isCallback && nuxtError.value)); // MKAuth shows the error Auth0 sends back with showError
+
   const authResolved = until(isLoading).toBe(false); // session known: signed in or anonymous, before the first event
 
   const tenantResolved = $config.merkaly.auth0.requiresTenant
-    ? authResolved.then(() => until(organization).toBeTruthy()) // tenant apps (admin, store): no event without its store
+    ? authResolved.then(() => until(() => Boolean(organization.value) || hasFailed()).toBe(true)) // tenant apps (admin, store): no event without its store, unless the login failed and there is none
     : authResolved;
 
   const started = tenantResolved.then(start);

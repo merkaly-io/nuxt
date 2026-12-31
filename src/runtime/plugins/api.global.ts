@@ -79,6 +79,8 @@ function serverBaseURL(api: { url: string, prefix?: string }, global?: boolean) 
   return prefix ? `${api.url.replace(/\/+$/, '')}/${prefix}` : api.url;
 }
 
+const nameOf = (url: string, method = 'GET') => `${method} ${url.split('?')[0]}`; // for the logs: the query string can carry personal data
+
 export default defineNuxtPlugin(({ provide }) => {
   const requestHost = import.meta.server ? useRequestURL({ xForwardedHost: true }).host : undefined; // public host behind Railway/Cloudflare, per request
 
@@ -139,7 +141,7 @@ export default defineNuxtPlugin(({ provide }) => {
     let result: T | undefined;
     let told = false; // a hook already gave the outcome to the caller
 
-    const reportHookError = (error: Error) => logger.error(`a hook of ${url} threw`, error); // a bug in onSuccess and the like, never silent
+    const reportHookError = (error: Error) => logger.error(`a hook of ${nameOf(url, options.method)} threw`, error); // a bug in onSuccess and the like, never silent
 
     const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure
       told = true;
@@ -151,9 +153,9 @@ export default defineNuxtPlugin(({ provide }) => {
       }
 
       if (options.onFatal) await options.onFatal(error);
-      else if (options.onError) {
-        logger.warn(`${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
-        await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
+      else {
+        logger.warn(`${nameOf(url, options.method)} failed without a response and has no onFatal: critical errors should be handled with onFatal`, error);
+        await options.onError?.(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
       }
 
       if (options.error) options.error.value = error;
@@ -215,7 +217,9 @@ export default defineNuxtPlugin(({ provide }) => {
 
         if (unauthorized) return;
 
-        if (status === 401 && renewed.has(options) && !isLoading.value) expire(); // still 401 with a fresh token; boot failures go to the error slot
+        if (status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token'); // boot failures go to the error slot
+
+        if (status >= 500) logger.error(`${nameOf(url, options.method)} answered ${status}`);
 
         await options.onError?.(_data, { response, request });
         if (options.error) options.error.value = _data;
@@ -267,9 +271,9 @@ export default defineNuxtPlugin(({ provide }) => {
       if (error?.name === 'AbortError' || options.controller?.signal.aborted) return; // aborts are intended
 
       if (options.onFatal) await options.onFatal(error);
-      else if (options.onError) {
-        logger.warn(`${url} stream failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
-        await options.onError(error, { request: url, response: Response.error() as FetchResponse<unknown> }); // status 0: no response
+      else {
+        logger.warn(`${nameOf(url, options.method)} stream failed without a response and has no onFatal: critical errors should be handled with onFatal`, error.cause ?? error); // the message of a FetchError carries the query string
+        await options.onError?.(error, { request: url, response: Response.error() as FetchResponse<unknown> }); // status 0: no response
       }
     });
 
@@ -284,7 +288,9 @@ export default defineNuxtPlugin(({ provide }) => {
       return renewToken().then(() => stream(url, retry));
     }
 
-    if (response.status === 401 && renewed.has(options) && !isLoading.value) expire(); // still 401 with a fresh token
+    if (response.status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token');
+
+    if (response.status >= 500) logger.error(`${nameOf(url, options.method)} answered ${response.status}`);
 
     if (response.status >= 400) {
       const reason = await response.clone().json().catch(() => undefined); // api error body, when it is json
