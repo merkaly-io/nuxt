@@ -55,7 +55,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       .catch((err: GenericError) => {
         tokenError = err;
 
-        if (NO_SESSION_ERRORS.includes(err.error)) return token.value ? expire() : undefined; // had a session: revoked or rotated; none: signed out, quietly
+        if (NO_SESSION_ERRORS.includes(err.error)) return token.value ? expire(`Auth0 refused the renewal (${err.error})`) : undefined; // had a session: revoked or rotated; none: signed out, quietly
 
         logger.warn('getTokenSilently failed – fallback, user logged in?', err);
       });

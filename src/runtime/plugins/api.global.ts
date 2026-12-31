@@ -215,7 +215,7 @@ export default defineNuxtPlugin(({ provide }) => {
 
         if (unauthorized) return;
 
-        if (status === 401 && renewed.has(options) && !isLoading.value) expire(); // still 401 with a fresh token; boot failures go to the error slot
+        if (status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token'); // boot failures go to the error slot
 
         await options.onError?.(_data, { response, request });
         if (options.error) options.error.value = _data;
@@ -284,7 +284,7 @@ export default defineNuxtPlugin(({ provide }) => {
       return renewToken().then(() => stream(url, retry));
     }
 
-    if (response.status === 401 && renewed.has(options) && !isLoading.value) expire(); // still 401 with a fresh token
+    if (response.status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token');
 
     if (response.status >= 400) {
       const reason = await response.clone().json().catch(() => undefined); // api error body, when it is json
