@@ -1,12 +1,15 @@
 import posthog from 'posthog-js';
-import type { CaptureResult } from 'posthog-js';
+import type { CaptureResult, LogAttributes, LogAttributeValue } from 'posthog-js';
 import { until, useLocalStorage } from '@vueuse/core';
 import { computed, watch } from '#imports';
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import type { NuxtApp } from '#app';
 import { useAuth } from '../composables/useAuth';
+import { useLogger } from '../composables/useLogger';
 import { useOrganization } from '../composables/useOrganization';
 import type { MerkalyOrganization } from '../internal/state';
+
+const logger = useLogger('posthog');
 
 export interface PosthogOrganizationContext { // merkaly:posthog:organization, each app fills the group properties
   organization: MerkalyOrganization;
@@ -23,6 +26,12 @@ const groupProperties = async (nuxtApp: NuxtApp, organization?: MerkalyOrganizat
   return properties;
 };
 
+const detailAttributes = (detail: unknown): LogAttributes => { // an Error alone serializes empty: taken apart
+  if (!(detail instanceof Error)) return { detail: detail as LogAttributeValue };
+
+  return { 'exception.message': detail.message, 'exception.stacktrace': detail.stack };
+};
+
 export default defineNuxtPlugin((nuxtApp) => {
   if (import.meta.dev) return; // production only
   if (window.self !== window.top) return; // inside an iframe (store preview of the admin): same as without a key, no events, persons or cookie
@@ -30,7 +39,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const { public: $config } = useRuntimeConfig();
 
   if (!$config.merkaly.posthog?.key) {
-    console.warn('[posthog] merkaly.posthog.key is empty, analytics disabled'); // loud, not fatal
+    logger.warn('merkaly.posthog.key is empty, analytics disabled'); // loud, not fatal
     return;
   }
 
@@ -109,6 +118,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         registerContext();
         identifyUser();
       },
+      logs: { environment: 'production', serviceName: location.hostname }, // only what goes through useLogger, never the whole console
       rageclick: false,
       ui_host: 'https://us.posthog.com',
     });
@@ -142,5 +152,20 @@ export default defineNuxtPlugin((nuxtApp) => {
     const timestamp = new Date();
 
     void started.then(() => posthog.capture(name, { ...properties, $current_url: href, $pathname: pathname }, { timestamp }));
+  });
+
+  nuxtApp.hook('merkaly:log', ({ detail, group, level, message }) => { // useLogger, kept until PostHog starts
+    const attributes: LogAttributes = {
+      ...detailAttributes(detail),
+      kind: group, // same names as the logger of the backends
+      time: new Date().toISOString(), // captureLog takes no time of its own
+      'url.full': location.origin + location.pathname, // replaces the one of posthog, which carries the query string (tokens, searches)
+    };
+
+    void started.then(() => posthog.captureLog({
+      attributes: { ...attributes, ...(organization.value && { organization_id: organization.value }) }, // known by now in the tenant apps
+      body: message,
+      level,
+    }));
   });
 });

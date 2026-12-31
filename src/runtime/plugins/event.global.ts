@@ -3,8 +3,11 @@ import type { NuxtApp } from '#app';
 import { defineNuxtPlugin } from '#app'; // from #imports the plugin type cannot be emitted in the .d.ts
 import type { EventProperties } from '../composables/useEvent';
 import { useEvent } from '../composables/useEvent';
+import { useLogger } from '../composables/useLogger';
 
 export type EventDirective = ObjectDirective<HTMLElement, EventProperties | undefined, string, string>;
+
+const logger = useLogger('event');
 
 const ATTRIBUTE = 'data-event';
 const CONTROLS = 'a, button, input, select, textarea';
@@ -49,7 +52,7 @@ function createEventDirective(nuxtApp: NuxtApp): EventDirective {
     const events = new Map<string, EventProperties>();
 
     dirs?.filter(({ dir }) => dir === directive).forEach(({ arg, value }) => {
-      if (!arg) return console.warn('[event] v-event needs a name: v-event:[EVENT.name]', el); // loud, not fatal
+      if (!arg) return logger.warn('v-event needs a name: v-event:[EVENT.name]', { tag: el.localName, text: el.textContent?.trim().slice(0, 100) }); // loud, not fatal
 
       events.set(arg, value ?? {});
     });
