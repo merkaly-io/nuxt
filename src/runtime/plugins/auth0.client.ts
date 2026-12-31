@@ -8,6 +8,7 @@ import { useAuth } from '../composables/useAuth';
 import { getCallbackPath, toAbsoluteUrl, toLocalPath, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';
 import { useLoginTarget } from '../internal/loginTarget';
+import { readTokenPayload } from '../internal/tokenPayload';
 
 type AppI18n = { localeProperties: Ref<{ code?: string; language?: string }> }; // @nuxtjs/i18n, optional per app
 
@@ -25,24 +26,28 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     useRefreshTokens: true,
   });
 
-  const { claims, error, expire, isLoading, token, fail } = useAuth();
+  const { claims, error, expire, isLoading, isOrganizationReplaced, token, fail } = useAuth();
   const loginTarget = useLoginTarget();
   const isStarting = useAuthStarting();
 
   const self0 = Object.assign(Object.create(Object.getPrototypeOf(auth0)), auth0); // original methods, before the overrides below
 
   let tokenError: GenericError | undefined;
+  let organization: string | undefined; // the one this tab started with: a login in another tab replaces the session of every tab
+
+  const isOfAnotherOrganization = (id?: string) => Boolean(organization) && id !== organization;
 
   auth0.getUser = () => self0.getUser()
-    .then((result: User) => (claims.value = result))
+    .then((result: User) => result && isOfAnotherOrganization(result.org_id) ? claims.value : (claims.value = result))
     .catch((reason: Error) => console.error('[Auth0] getUser failed', reason));
 
   auth0.getTokenSilently = (options = {}) =>
     self0.getTokenSilently(defu({ authorizationParams: { audience: $config.merkaly.auth0.audience } }, options))
       .then((result: string) => {
         tokenError = undefined;
+        isOrganizationReplaced.value = Boolean(organization) && isOfAnotherOrganization(readTokenPayload(result).org_id); // the token itself: it is stored apart from the user
 
-        return (token.value = result);
+        return isOrganizationReplaced.value ? token.value : (token.value = result); // never takes the token of the other one
       })
       .catch((err: GenericError) => {
         tokenError = err;
@@ -52,7 +57,8 @@ export default defineNuxtPlugin(async (nuxtApp) => {
         console.warn('[Auth0] getTokenSilently failed – fallback, user logged in?', err);
       });
 
-  const resolveIdentity = () => Promise.allSettled([auth0.getUser(), auth0.getTokenSilently()]);
+  const resolveIdentity = () => Promise.allSettled([auth0.getUser(), auth0.getTokenSilently()])
+    .then(() => void (organization ??= claims.value?.org_id)); // a retry keeps it: the data already loaded is of that one
 
   const initTenantContext = () => Promise.resolve() // session (tenant + auth hooks), then organization and user
     .then(() => callHook('merkaly:tenant', claims.value))

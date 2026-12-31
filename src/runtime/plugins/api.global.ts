@@ -113,6 +113,10 @@ export default defineNuxtPlugin(({ provide }) => {
     return tenant.value;
   };
 
+  const assertSameOrganization = () => { // nothing leaves this tab while the session is of another organization
+    if (useAuth().isOrganizationReplaced.value) throw new Error('[api] Not sent: another tab signed in to another organization');
+  };
+
   const requestHeaders = (options: ParamsOptions & { tenant?: string, token?: string | null }) => ({
     authorization: options.token ? `Bearer ${options.token}` : '',
     identity: options.tenant,
@@ -167,6 +171,7 @@ export default defineNuxtPlugin(({ provide }) => {
       method: options?.method,
 
       onRequest: async () => {
+        nuxtApp.runWithContext(assertSameOrganization); // first: the data on screen stays
         if (options.data) options.data.value = options.default?.();
         if (options.meta) options.meta.value = {};
         if (options.error) options.error.value = undefined;
@@ -251,6 +256,7 @@ export default defineNuxtPlugin(({ provide }) => {
       headers: requestHeaders({ ...options, headers: { accept: 'text/event-stream', ...options.headers }, tenant, token: token.value }),
       ignoreResponseError: true, // every status comes back to the caller
       method: options.method,
+      onRequest: () => nuxtApp.runWithContext(assertSameOrganization),
       query: options.query,
       responseType: 'stream', // body left unread
       retry: false,

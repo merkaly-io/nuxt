@@ -28,6 +28,7 @@ export const useAuth = () => {
   const isLoading = useState('auth:loading', () => true);
   const error = useState<AuthError | undefined>('auth:error', () => undefined);
   const isExpired = useState('auth:expired', () => false); // the session ended while the app was open, MKApp shows MKAuthExpired
+  const isOrganizationReplaced = useState('auth:replaced', () => false); // another tab signed in to another organization, MKApp shows MKAuthOrganizationReplaced
 
   const isAuthenticated = computed(() => Boolean(claims.value?.sub));
 
@@ -40,9 +41,15 @@ export const useAuth = () => {
   const expire = () => { // drops the dead token and asks for a new login (never a logout), one modal however many calls fail
     token.value = null;
     isExpired.value = true;
+    isOrganizationReplaced.value = false; // no session at all, one modal is enough
   };
 
   const relogin = () => nuxtApp.$auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
+
+  const returnToOrganization = () => nuxtApp.$auth0.loginWithRedirect({ // the one this tab started with, on the same page
+    appState: { target: location.pathname + location.search },
+    authorizationParams: { organization: claims.value?.org_id },
+  });
 
   const switchOrganization = () => nuxtApp.$auth0.loginWithRedirect({ appState: { target: '/' } }); // without an organization: Auth0 asks which one
 
@@ -81,10 +88,12 @@ export const useAuth = () => {
     isAuthenticated,
     isExpired,
     isLoading,
+    isOrganizationReplaced,
     logout,
     meta: user.meta, // the /me response meta, e.g. meta.value.memberships
     relogin,
     retry,
+    returnToOrganization,
     signup,
     switchOrganization,
     token,

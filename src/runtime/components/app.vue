@@ -5,6 +5,7 @@ import AuthMiddleware from '../middleware/auth';
 import { useNavigation } from '../composables/useNavigation';
 import AuthError from './auth/AuthError.vue';
 import AuthExpired from './auth/AuthExpired.vue';
+import AuthOrganizationReplaced from './auth/AuthOrganizationReplaced.vue';
 import ConsentBanner from './consent/ConsentBanner.vue';
 import { useColorMode } from '@vueuse/core';
 import { defu } from 'defu';
@@ -83,6 +84,8 @@ hook('page:finish', () => regenerate());
       </slot>
 
       <AuthExpired />
+
+      <AuthOrganizationReplaced />
 
       <ConsentBanner v-if="shouldShowConsent" />
     </BApp>

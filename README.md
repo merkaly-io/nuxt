@@ -225,6 +225,15 @@ When the session ends while the app is open (refresh token revoked, rotated or e
 
 Apps need nothing beyond rendering `MKApp`.
 
+### Another organization in another tab (`MKAuthOrganizationReplaced`)
+
+Every tab of an app shares the Auth0 session (local storage), and the api takes the organization from the token. A login in another organization in one tab would make the others write to it.
+
+- Each tab keeps the organization it started with. `getTokenSilently` and `getUser` never take the session of another one: they set `useAuth().isOrganizationReplaced`, and `$api` and `$api.stream` fail before sending (`onFatal`, else `onError`).
+- `MKApp` mounts the modal once. It can be closed to copy unsaved work, and the next request opens it again. Nothing reloads by itself.
+- Requests go on when the session is back to that organization, from any tab. `useAuth().returnToOrganization()` signs in to it from this one.
+- Sessions without an organization (store, dashboard, www) never get here.
+
 ### Calling app header
 
 Every API request carries the app's Auth0 client id (`merkaly.auth0.client`) in the `x-merkaly-client` header: the `$api` plugin adds it to server-side calls and the `/api` proxy sets it on every forwarded request (overwriting whatever the browser sent). The api checks it against its list of Auth0 applications and, on authenticated requests, against the token `azp` (api doc: [`docs/conventions/surface-clients.md`](https://github.com/merkaly-io/api.merkaly.io/blob/master/docs/conventions/surface-clients.md)). An app without `merkaly.auth0.client` sends no header.
