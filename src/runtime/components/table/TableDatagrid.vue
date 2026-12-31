@@ -78,7 +78,7 @@ const paginationText = computed(() => {
   };
 });
 
-const isFirstPage = computed(() => paginationText.value.values.current <= 1);
+const isFirstPage = computed(() => $datagrid.value.page <= 1);
 const isLastPage = computed(() => paginationText.value.values.final >= paginationText.value.values.total);
 
 const visibleItems = computed(() => {
@@ -260,9 +260,10 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
                     <slot :index="idx" :item="item" name="actions" />
                   </DropdownIcon>
                 </div>
+              </BListGroupItem>
 
+              <BListGroupItem v-if="hasDetailsSlot && item._showDetails" class="bg-transparent px-0">
                 <slot
-                  v-if="hasDetailsSlot && item._showDetails"
                   :index="idx"
                   :item="item"
                   :toggle-details="() => toggleDetails(item)"
