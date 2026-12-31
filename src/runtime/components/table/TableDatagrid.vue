@@ -258,9 +258,14 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
                     <slot :index="idx" :item="item" name="breakpoint" />
                   </div>
 
-                  <DropdownIcon v-if="hasActionsSlot" :aria-label="t('actions')" variant="light-dark">
+                  <BDropdown v-if="hasActionsSlot" auto-close="outside" no-caret size="sm" variant="light-dark">
+                    <template #button-content>
+                      <FormatIcon name="ellipsis-v" />
+                      <span class="visually-hidden" v-text="t('actions')" />
+                    </template>
+
                     <slot :index="idx" :item="item" name="actions" />
-                  </DropdownIcon>
+                  </BDropdown>
                 </div>
               </BListGroupItem>
 
@@ -382,14 +387,16 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
       <template v-if="!props.hidePagination">
         <div v-if="isList" :class="{ invisible: isFirstLoad }" class="d-flex align-items-center justify-content-between w-100">
-          <BButton :aria-label="t('previous')" :disabled="$datagrid.loading || isFirstPage" class="btn-icon" @click="changePage($datagrid.page - 1)">
+          <BButton :disabled="$datagrid.loading || isFirstPage" class="btn-icon" @click="changePage($datagrid.page - 1)">
             <FormatIcon name="chevron-left" />
+            <span class="visually-hidden" v-text="t('previous')" />
           </BButton>
 
           <FormatText :template="t('range')" :values="paginationText.values" class="text-muted" />
 
-          <BButton :aria-label="t('next')" :disabled="$datagrid.loading || isLastPage" class="btn-icon" @click="changePage($datagrid.page + 1)">
+          <BButton :disabled="$datagrid.loading || isLastPage" class="btn-icon" @click="changePage($datagrid.page + 1)">
             <FormatIcon name="chevron-right" />
+            <span class="visually-hidden" v-text="t('next')" />
           </BButton>
         </div>
 
