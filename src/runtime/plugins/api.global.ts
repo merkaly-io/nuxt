@@ -2,8 +2,10 @@ import { defineNuxtPlugin, useNuxtApp, useRequestURL, useRuntimeConfig } from '#
 import type { Ref } from '#imports';
 import { useAuth, useOrganization } from '#imports';
 import type { FetchOptions, FetchResponse } from 'ofetch';
+import { useLogger } from '../composables/useLogger';
 import { allowLocalCertificates, CLIENT_HEADER, GLOBAL_API_HEADER, TENANT_HOST_HEADER } from '../internal/headers';
 
+const logger = useLogger('api');
 
 type OnBeforeSendArgs = { query: FetchOptions['query'], body: FetchOptions['body'], headers: FetchOptions['headers'] }
 type OnResponseArgs = { response: FetchResponse<unknown>, request: RequestInfo }
@@ -137,7 +139,7 @@ export default defineNuxtPlugin(({ provide }) => {
     let result: T | undefined;
     let told = false; // a hook already gave the outcome to the caller
 
-    const reportHookError = (error: Error) => console.error(`[merkaly:api] a hook of ${url} threw`, error); // a bug in onSuccess and the like, never silent
+    const reportHookError = (error: Error) => logger.error(`a hook of ${url} threw`, error); // a bug in onSuccess and the like, never silent
 
     const failWithoutResponse = async (error: Error, { request, response }: OnCompleteArgs) => { // no onFatal: the caller still learns about the failure
       told = true;
@@ -150,7 +152,7 @@ export default defineNuxtPlugin(({ provide }) => {
 
       if (options.onFatal) await options.onFatal(error);
       else if (options.onError) {
-        console.warn(`[merkaly:api] ${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
+        logger.warn(`${url} failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
         await options.onError(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
       }
 
@@ -266,7 +268,7 @@ export default defineNuxtPlugin(({ provide }) => {
 
       if (options.onFatal) await options.onFatal(error);
       else if (options.onError) {
-        console.warn(`[merkaly:api] ${url} stream failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
+        logger.warn(`${url} stream failed without a response (network or api down) and has no onFatal: handled by onError, critical errors should be handled with onFatal`, error);
         await options.onError(error, { request: url, response: Response.error() as FetchResponse<unknown> }); // status 0: no response
       }
     });

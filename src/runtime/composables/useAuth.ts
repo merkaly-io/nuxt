@@ -2,6 +2,9 @@ import type { User } from '@auth0/auth0-spa-js';
 import { computed, useNuxtApp, useState } from '#imports';
 import { useLoginTarget } from '../internal/loginTarget';
 import { useBootstrapStage } from '../internal/state';
+import { useLogger } from './useLogger';
+
+const logger = useLogger('auth');
 
 export type AuthErrorStage = 'callback' | 'token' | 'session' | 'tenant' | 'organization' | 'user';
 
@@ -74,7 +77,7 @@ export const useAuth = () => {
   const fail = async (reason: AuthError) => { // never a logout: MKApp renders the error slot, each app reacts in merkaly:auth:error
     error.value = reason;
 
-    console.error(`[Auth] ${reason.stage} failed`, reason);
+    logger.error(`${reason.stage} failed`, reason);
 
     await nuxtApp.callHook('merkaly:auth:error', { clear, error: reason, logout, retry, switchOrganization });
   };
