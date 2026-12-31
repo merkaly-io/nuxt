@@ -19,7 +19,7 @@ const props = defineProps({
   fieldDisabled: { type: Function as PropType<(item: T) => boolean>, default: undefined },
   fieldSort: { type: Function as PropType<(item: T) => string>, default: undefined }, // falls back to fieldText
   fieldText: { type: Function as PropType<(item: T) => string>, default: ((it: Record<string, unknown>) => it.name) },
-  fieldValue: { type: Function as PropType<(item: T) => unknown>, default: ((it: Record<string, unknown>) => it._id) },
+  fieldValue: { type: Function as PropType<(item: T) => unknown>, default: ((it: Record<string, unknown>) => it.id) },
   filterable: { type: Boolean, default: () => true },
   loading: { type: Boolean, default: () => false },
   multiple: { type: Boolean, default: () => false },
