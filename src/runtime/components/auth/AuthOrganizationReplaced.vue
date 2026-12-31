@@ -17,7 +17,7 @@ function signIn() {
 </script>
 
 <template>
-  <BModal v-model="isOrganizationReplaced" :title="t('title')" centered lazy no-close-on-backdrop>
+  <BModal v-model="isOrganizationReplaced" :title="t('title')" lazy>
     <p v-text="t('message')" />
     <p class="mb-0" v-text="t('options')" />
 
