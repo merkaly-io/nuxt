@@ -1,6 +1,9 @@
 import type { Composer } from 'vue-i18n';
 import { defineNuxtPlugin } from '#app';
 import { captureException } from '@sentry/nuxt';
+import { useLogger } from '../composables/useLogger';
+
+const logger = useLogger('i18n');
 
 const reported = new Set<string>(); // once per page load in the browser, once per process on the server
 
@@ -13,7 +16,7 @@ function reportMissingTranslation(locale: string, key: string) {
 
   const error = new Error(`[i18n] Missing translation "${key}" (${locale})`);
 
-  console.error(error);
+  logger.error(`Missing translation "${key}" (${locale})`, error);
   captureException(error, {
     fingerprint: ['i18n-missing', locale, key], // same stack for every key: without it Sentry groups them in one issue
     tags: { 'i18n.key': key, 'i18n.locale': locale },

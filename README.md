@@ -363,6 +363,32 @@ page. In `nuxt dev` they are
 only printed in the console, and without a PostHog key they go nowhere. Never put
 personal data in the properties.
 
+## Logger (`useLogger`)
+
+What the app has to say to us, instead of `console.*`: `debug`, `info`, `warn` and
+`error`, with a message and an optional detail (the error, or an object with data).
+The group is the area of the app and goes before the message in the console.
+
+```ts
+const logger = useLogger('checkout'); // setup, a store, utils or the top of a module
+
+createOrder(payload).catch(reason => logger.error('order failed', reason)); // [checkout] order failed Error: ...
+```
+
+**Where it goes.** Always to the console. In a production build the browser also
+calls the `merkaly:log` hook, and the PostHog plugin sends the line to PostHog
+Logs, with these attributes: `kind` (the group), `organization_id`, `time` and
+`url.full` (the moment and page of the log, without the query string) and the
+detail: `exception.message` and `exception.stacktrace` for an `Error`, `detail` for
+anything else. The service name is the host of the app.
+
+**Only in the console:** `nuxt dev`, the server (SSR), an app without a PostHog key
+or inside an iframe, and any direct `console.*`.
+
+Lines logged before PostHog starts wait for it. It starts once the session is known,
+and in apps with `auth0.requiresTenant` once the organization is known too: if that
+never happens, or the page closes first, they stay in the console.
+
 ## PostHog
 
 Product analytics with [PostHog](https://posthog.com), **US region**, behind a

@@ -2,10 +2,12 @@
 import { useNuxtApp, showError } from '#app';
 import { callOnce } from '#imports';
 import { useI18n } from 'vue-i18n';
+import { useLogger } from '../composables/useLogger';
 import { toLocalPath } from '../internal/authUrls';
 
 const { $auth0 } = useNuxtApp();
 const { t } = useI18n({ useScope: 'local' });
+const logger = useLogger('auth0');
 
 const emit = defineEmits({
   success: (appState?: { target?: string }) => appState === undefined || typeof appState === 'object',
@@ -31,7 +33,7 @@ function handleOrganization() { // login into one organization, e.g. the store j
 }
 
 function handleError() { // OAuth error from Auth0, shown as a 400 with our own text: the query is anyone's link
-  console.warn('[Auth0] callback error', { error, description: params.get('error_description') }); // the description only to the log
+  logger.warn('callback error', { error, description: params.get('error_description') }); // the description only to the log
 
   emit('error', error);
 

@@ -5,12 +5,15 @@ import { navigateTo } from '#app';
 import { defu } from 'defu';
 import type { Ref } from '#imports';
 import { useAuth } from '../composables/useAuth';
+import { useLogger } from '../composables/useLogger';
 import { getCallbackPath, toAbsoluteUrl, toLocalPath, useAuthStarting } from '../internal/authUrls';
 import { runBootstrap } from '../internal/bootstrap';
 import { useLoginTarget } from '../internal/loginTarget';
 import { readTokenPayload } from '../internal/tokenPayload';
 
 type AppI18n = { localeProperties: Ref<{ code?: string; language?: string }> }; // @nuxtjs/i18n, optional per app
+
+const logger = useLogger('auth0');
 
 const NO_SESSION_ERRORS = ['consent_required', 'interaction_required', 'invalid_grant', 'login_required', 'missing_refresh_token']; // no session, not a failure
 
@@ -39,7 +42,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   auth0.getUser = () => self0.getUser()
     .then((result: User) => result && isOfAnotherOrganization(result.org_id) ? claims.value : (claims.value = result))
-    .catch((reason: Error) => console.error('[Auth0] getUser failed', reason));
+    .catch((reason: Error) => logger.error('getUser failed', reason));
 
   auth0.getTokenSilently = (options = {}) =>
     self0.getTokenSilently(defu({ authorizationParams: { audience: $config.merkaly.auth0.audience } }, options))
@@ -54,7 +57,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
         if (NO_SESSION_ERRORS.includes(err.error)) return token.value ? expire() : undefined; // had a session: revoked or rotated; none: signed out, quietly
 
-        console.warn('[Auth0] getTokenSilently failed – fallback, user logged in?', err);
+        logger.warn('getTokenSilently failed – fallback, user logged in?', err);
       });
 
   const resolveIdentity = () => Promise.allSettled([auth0.getUser(), auth0.getTokenSilently()])
@@ -84,7 +87,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     if (claims.value && !token.value && tokenError && !NO_SESSION_ERRORS.includes(tokenError.error)) {
       if (!isPublicPage()) return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
 
-      console.warn('[Auth0] token failed on a public page, continuing anonymous', tokenError); // transient (network, Auth0 down): the page still renders
+      logger.warn('token failed on a public page, continuing anonymous', tokenError); // transient (network, Auth0 down): the page still renders
       claims.value = undefined; // anonymous for this visit; the Auth0 cache stays for the next load
     }
 

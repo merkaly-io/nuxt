@@ -1,5 +1,8 @@
 import type { NuxtApp } from '#app';
 import { useNuxtApp } from '#imports';
+import { useLogger } from './useLogger';
+
+const logger = useLogger('event');
 
 export type EventProperties = Record<string, unknown>;
 
@@ -7,7 +10,7 @@ export function useEvent(nuxtApp: NuxtApp = useNuxtApp()) { // product events wi
   function sendEvent(name: string, properties?: EventProperties) {
     if (import.meta.server) return;
 
-    if (import.meta.dev) return console.info('[event]', name, properties ?? {}); // dev never sends
+    if (import.meta.dev) return logger.info(name, properties ?? {}); // dev never sends
 
     void nuxtApp.callHook('merkaly:event', { name, properties }); // the PostHog plugin listens; without a key nobody does
   }
