@@ -218,7 +218,7 @@ Whatever client an app uses for linking must allow the `authorization_code` gran
 
 When the session ends while the app is open (refresh token revoked, rotated or expired), the module does not log the user out and does not call the API with a dead token:
 
-- `getTokenSilently` failing with a "no session" error (`login_required`, `invalid_grant`, `missing_refresh_token`, `consent_required`, `interaction_required`) after the user had a token calls `useAuth().expire()`: it clears `token` and sets `isExpired`.
+- `getTokenSilently` failing with a "no session" error (`login_required`, `invalid_grant`, `missing_refresh_token`, `consent_required`, `interaction_required`) after the user had a token calls `useAuth().expire(reason)`: it logs the reason, clears `token` and sets `isExpired`.
 - An API `401` for a signed-in user renews the token once (`getTokenSilently({ cacheMode: 'off' })`) and repeats the request; the hooks of the first attempt do not run. If the repeated request gets `401` again (after boot), it calls `expire()` too. Boot failures still go to the `error` slot.
 - `MKApp` mounts `MKAuthExpired` once: a modal that cannot be dismissed, with a single button that calls `useAuth().relogin()` (`loginWithRedirect` with `appState.target` = current path and query), so the user lands back on the same page. Texts in `en`, `es` and `pt` (local i18n block).
 - One state (`auth:expired`), so many failing calls show a single modal. Anonymous visitors (store, www) never had a token, so they never see it.
@@ -250,7 +250,7 @@ The `/api` proxy reads the whole request body into memory before forwarding it, 
 
 - `onError(reason, { response, request })`: the api answered with an error status (4xx, 5xx).
 - `onFatal(reason)`: no response at all (network down, api down, CORS). Declare it where a failure must be handled differently.
-- Without `onFatal`, a fatal error goes to `onError` with a `response` of status `0` (`Response.error()`), and a console warning asks to handle it with `onFatal`. Aborted requests never reach `onError`.
+- Without `onFatal`, a fatal error goes to `onError`, when there is one, with a `response` of status `0` (`Response.error()`), and a logged warning asks to handle it with `onFatal`. Aborted requests never reach `onError`.
 
 ## Streaming responses (`$api.stream`)
 
@@ -386,8 +386,19 @@ anything else. The service name is the host of the app.
 or inside an iframe, and any direct `console.*`.
 
 Lines logged before PostHog starts wait for it. It starts once the session is known,
-and in apps with `auth0.requiresTenant` once the organization is known too: if that
-never happens, or the page closes first, they stay in the console.
+and in apps with `auth0.requiresTenant` once the organization is known or the login
+failed: if the page closes first, they stay in the console.
+
+**What the module logs by itself:**
+
+| Group | Level | When |
+|---|---|---|
+| `api` | `error` | `$api` or `$api.stream` got a `5xx`: method, path without the query string and status |
+| `api` | `warn` | The request failed without a response and has no `onFatal` |
+| `auth` | `error` | The session could not start: the callback, the token, the session, the organization or the user |
+| `auth` | `warn` | The session expired while the app was open, with the reason; one line however many calls fail |
+
+`4xx` answers and aborted requests are not logged.
 
 ## PostHog
 
@@ -472,7 +483,10 @@ export default defineNuxtPlugin((nuxtApp) => {
 
 Apps with `auth0.requiresTenant` (admin, store) initialize PostHog only once the
 organization is known: the store has it from SSR, the admin after `/session`, so
-nothing captured while the admin loads. Both properties are registered in the
+nothing captured while the admin loads. When the login fails there may be no
+organization: PostHog starts anyway, so the log of the failure arrives, and what is
+captured until a retry works (the `$pageview` of that page included) carries no store.
+On the callback page the `code`, `state` and `error_description` of the URL are masked. Both properties are registered in the
 `loaded` callback of `posthog.init`, before the initial pageview: the PostHog
 cookie is shared by every `*.merkaly.store` subdomain, so without it the first
 pageview of a store would carry the id of the last store visited. They are
