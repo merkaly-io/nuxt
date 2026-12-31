@@ -851,3 +851,29 @@ While `$datagrid.loading` is true the table shows a small spinner: in the body w
 rows yet, over the dimmed rows (no clicks, no focus) when there are. The `empty` slot and
 `empty-text` only show once the load is over, so the slot needs no loading state of its own. With
 `$datagrid.error` set and no `empty` slot, the table says that the items could not be loaded.
+
+Below `breakpoint` (a Bootstrap one: `sm`, `md`, `lg`, `xl` or `xxl`; `lg` by default) the table becomes a list when
+the page fills the `breakpoint` slot: each item is a row of a `BListGroup` with whatever the slot renders. From it up,
+the table. Only one of the two is mounted. Without the slot, it is always the table.
+
+```vue
+<MKTableDatagrid v-model="$datagrid" breakpoint="md" @fetch="execute()">
+  <template #toolbar="{ list }">
+    <MKFormatIcon :text="list ? undefined : $t('filters')" name="bars-filter" />
+  </template>
+
+  <template #row[number]="{ item }">
+    <span v-text="item.number" />
+  </template>
+
+  <template #breakpoint="{ item, index }">
+    <OrderListItem :model-value="item" />
+  </template>
+</MKTableDatagrid>
+```
+
+- `breakpoint` receives `{ item, index }`. The key and the attributes of `row` (`onClick`, `class`) go on the list item.
+- `toolbar` receives `{ list }`, `true` while the list shows: the page can leave only the icon of its buttons there
+  without repeating the breakpoint.
+- The header, the selection of each item, `bulk`, `actions`, `details`, `tfoot`, `empty` and the loading states work the
+  same. The list has no "select all" and pages with previous and next buttons.
