@@ -9,6 +9,7 @@ import FormatIcon from '../format/FormatIcon.vue';
 import FormatText from '../format/FormatText.vue';
 import InputSearch from '../input/InputSearch.vue';
 import type { DataGrid } from '../../composables/useDatagrid';
+import { useLogger } from '../../composables/useLogger';
 
 type FetchReason = 'paginate' | 'refresh' | 'search' | 'sort' | 'filter';
 type DatagridRow = G & { _checked?: boolean; _showDetails?: boolean }; // row ui state lives on the item
@@ -18,6 +19,7 @@ const emit = defineEmits({
   'toggle:item': (item: G, expanded: boolean) => Boolean(item) && typeof expanded === 'boolean',
 });
 
+const logger = useLogger('MKTableDatagrid');
 const slots = useSlots();
 
 const props = defineProps({
@@ -39,7 +41,7 @@ const [DefinePlaceholder, ReusePlaceholder] = createReusableTemplate({ inheritAt
 const isBelowBreakpoint = useBreakpoints(breakpointsBootstrapV5).smaller(() => props.breakpoint ?? 'lg');
 const isList = computed(() => Boolean(slots['breakpoint']) && isBelowBreakpoint.value); // only one of the two views is mounted
 
-if (import.meta.dev && props.breakpoint && !slots['breakpoint']) console.warn(`[MKTableDatagrid] breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
+if (import.meta.dev && props.breakpoint && !slots['breakpoint']) logger.warn(`breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
 
 const instance = getCurrentInstance();
 const canFetch = Boolean(instance?.vnode?.props?.onFetch);
