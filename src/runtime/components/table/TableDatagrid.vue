@@ -1,5 +1,7 @@
 <script generic="G" lang="ts" setup>
 import { sentenceCase } from 'change-case';
+import { breakpointsBootstrapV5, createReusableTemplate, useBreakpoints } from '@vueuse/core';
+import type { PropType } from '#imports';
 import { computed, getCurrentInstance, useSlots } from '#imports';
 import { useI18n } from 'vue-i18n';
 import DropdownIcon from '../dropdown/DropdownIcon.vue';
@@ -7,6 +9,7 @@ import FormatIcon from '../format/FormatIcon.vue';
 import FormatText from '../format/FormatText.vue';
 import InputSearch from '../input/InputSearch.vue';
 import type { DataGrid } from '../../composables/useDatagrid';
+import { useLogger } from '../../composables/useLogger';
 
 type FetchReason = 'paginate' | 'refresh' | 'search' | 'sort' | 'filter';
 type DatagridRow = G & { _checked?: boolean; _showDetails?: boolean }; // row ui state lives on the item
@@ -16,9 +19,11 @@ const emit = defineEmits({
   'toggle:item': (item: G, expanded: boolean) => Boolean(item) && typeof expanded === 'boolean',
 });
 
+const logger = useLogger('MKTableDatagrid');
 const slots = useSlots();
 
 const props = defineProps({
+  breakpoint: { type: String as PropType<'sm' | 'md' | 'lg' | 'xl' | 'xxl'>, default: undefined }, // the table from here up, the `breakpoint` slot below; lg without it
   emptyText: { type: String, default: undefined },
   hideHeader: { type: Boolean, default: false },
   hideFooter: { type: Boolean, default: false },
@@ -30,6 +35,13 @@ const $datagrid = defineModel<DataGrid<G>>({ type: Object, required: true });
 const rows = computed(() => $datagrid.value.items as DatagridRow[]);
 
 const { t } = useI18n({ useScope: 'local' });
+
+const [DefinePlaceholder, ReusePlaceholder] = createReusableTemplate({ inheritAttrs: false }); // no rows: the same in the table and in the list
+
+const isBelowBreakpoint = useBreakpoints(breakpointsBootstrapV5).smaller(() => props.breakpoint ?? 'lg');
+const isList = computed(() => Boolean(slots['breakpoint']) && isBelowBreakpoint.value); // only one of the two views is mounted
+
+if (import.meta.dev && props.breakpoint && !slots['breakpoint']) logger.warn(`breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
 
 const instance = getCurrentInstance();
 const canFetch = Boolean(instance?.vnode?.props?.onFetch);
@@ -69,6 +81,9 @@ const paginationText = computed(() => {
     },
   };
 });
+
+const isFirstPage = computed(() => $datagrid.value.page <= 1);
+const isLastPage = computed(() => paginationText.value.values.final >= paginationText.value.values.total);
 
 const visibleItems = computed(() => {
   if (canFetch) {
@@ -128,6 +143,11 @@ function emitSearch() {
   emit('fetch', 'search');
 }
 
+function changePage(page: number) {
+  $datagrid.value.page = page;
+  emit('fetch', 'paginate');
+}
+
 function getRowKey(item: G, idx: number): string | number {
   return $datagrid.value.row?.(item, idx)?.key ?? idx;
 }
@@ -144,6 +164,16 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
 <template>
   <BCard no-body>
+    <DefinePlaceholder>
+      <div v-if="isFirstLoad" class="text-center py-4">
+        <BSpinner :label="t('loading')" class="text-body-secondary" small />
+      </div>
+
+      <slot v-else name="empty">
+        <div class="text-center text-muted" v-text="$datagrid.error ? t('error') : (props.emptyText ?? t('empty'))" />
+      </slot>
+    </DefinePlaceholder>
+
     <BCardHeader v-if="!props.hideHeader" class="d-flex flex-wrap justify-content-between align-items-center">
       <BCardTitle class="d-flex align-items-center my-2 me-2">
         <div v-if="hasBulkSlot && !props.hideSelect && selectionState.selectedCount" class="w-35px">
@@ -162,7 +192,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
       </BCardTitle>
 
       <div class="card-toolbar d-flex flex-wrap flex-fill flex-row-fluid align-items-center justify-content-end gap-3 m-0">
-        <slot name="toolbar" />
+        <slot :list="isList" name="toolbar" />
 
         <template v-if="canFilter">
           <BDropdown
@@ -209,7 +239,57 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
           <BSpinner :label="t('loading')" class="text-body-secondary" small />
         </template>
 
+        <template v-if="isList">
+          <ReusePlaceholder v-if="!visibleItems.length" />
+
+          <BListGroup v-else :class="{ 'opacity-50': $datagrid.loading }" :inert="$datagrid.loading" flush>
+            <template v-for="(item, idx) in visibleItems" :key="getRowKey(item, idx)">
+              <BListGroupItem class="bg-transparent px-0" v-bind="getRowAttrs(item, idx)">
+                <div class="d-flex align-items-center gap-3">
+                  <BButton v-if="hasDetailsSlot" class="p-0" size="sm" variant="none" @click="toggleDetails(item)">
+                    <FormatIcon :name="item._showDetails ? 'chevron-down' : 'chevron-right'" size="sm" variant="muted" />
+                  </BButton>
+
+                  <BFormCheckbox
+                    v-if="!props.hideSelect"
+                    v-model="item._checked"
+                    :disabled="$datagrid.loading"
+                    class="form-check-sm form-check-custom" />
+
+                  <div class="flex-fill min-w-0">
+                    <slot :index="idx" :item="item" name="breakpoint" />
+                  </div>
+
+                  <BDropdown v-if="hasActionsSlot" auto-close="outside" no-caret size="sm" variant="light-dark">
+                    <template #button-content>
+                      <FormatIcon name="ellipsis-v" />
+                      <span class="visually-hidden" v-text="t('actions')" />
+                    </template>
+
+                    <slot :index="idx" :item="item" name="actions" />
+                  </BDropdown>
+                </div>
+              </BListGroupItem>
+
+              <BListGroupItem v-if="hasDetailsSlot && item._showDetails" class="bg-transparent px-0">
+                <slot
+                  :index="idx"
+                  :item="item"
+                  :toggle-details="() => toggleDetails(item)"
+                  name="details" />
+              </BListGroupItem>
+            </template>
+          </BListGroup>
+
+          <BTableSimple v-if="slots.tfoot" class="mb-0" responsive>
+            <BTfoot>
+              <slot name="tfoot" />
+            </BTfoot>
+          </BTableSimple>
+        </template>
+
         <BTableSimple
+          v-else
           :class="{ 'h-100': !visibleItems.length }"
           class="mb-0 overflow-auto"
           responsive="lg"
@@ -241,13 +321,7 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
           <BTbody v-if="!visibleItems.length">
             <BTd :colspan="tableColspan">
-              <div v-if="isFirstLoad" class="text-center py-4">
-                <BSpinner :label="t('loading')" class="text-body-secondary" small />
-              </div>
-
-              <slot v-else name="empty">
-                <div class="text-center text-muted" v-text="$datagrid.error ? t('error') : (props.emptyText ?? t('empty'))" />
-              </slot>
+              <ReusePlaceholder />
             </BTd>
           </BTbody>
 
@@ -314,7 +388,21 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
       <slot name="footer" />
 
       <template v-if="!props.hidePagination">
-        <BRow align-h="between" align-v="center" class="w-100">
+        <div v-if="isList" :class="{ invisible: isFirstLoad }" class="d-flex align-items-center justify-content-between w-100">
+          <BButton :disabled="$datagrid.loading || isFirstPage" class="btn-icon" @click="changePage($datagrid.page - 1)">
+            <FormatIcon name="chevron-left" />
+            <span class="visually-hidden" v-text="t('previous')" />
+          </BButton>
+
+          <FormatText :template="t('range')" :values="paginationText.values" class="text-muted" />
+
+          <BButton :disabled="$datagrid.loading || isLastPage" class="btn-icon" @click="changePage($datagrid.page + 1)">
+            <FormatIcon name="chevron-right" />
+            <span class="visually-hidden" v-text="t('next')" />
+          </BButton>
+        </div>
+
+        <BRow v-else align-h="between" align-v="center" class="w-100">
           <BCol cols="auto">
             <BFormSelect v-model="$datagrid.limit" :options="[$datagrid.limit]" class="form-select-solid" disabled size="sm" />
           </BCol>
@@ -361,7 +449,10 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
     "actions": "Actions",
     "filters": "Filters:",
     "loading": "Loading...",
-    "pagination": "Showing :current: to :final: of :total: items"
+    "next": "Next page",
+    "pagination": "Showing :current: to :final: of :total: items",
+    "previous": "Previous page",
+    "range": ":current: to :final: of :total:"
   },
   "es": {
     "empty": "No se encontraron elementos",
@@ -369,7 +460,10 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
     "actions": "Acciones",
     "filters": "Filtros:",
     "loading": "Cargando...",
-    "pagination": "Mostrando :current: a :final: de :total: elementos"
+    "next": "Página siguiente",
+    "pagination": "Mostrando :current: a :final: de :total: elementos",
+    "previous": "Página anterior",
+    "range": ":current: a :final: de :total:"
   },
   "pt": {
     "empty": "Nenhum item encontrado",
@@ -377,7 +471,10 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
     "actions": "Ações",
     "filters": "Filtros:",
     "loading": "Carregando...",
-    "pagination": "Mostrando :current: a :final: de :total: itens"
+    "next": "Próxima página",
+    "pagination": "Mostrando :current: a :final: de :total: itens",
+    "previous": "Página anterior",
+    "range": ":current: a :final: de :total:"
   }
 }
 </i18n>
