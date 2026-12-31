@@ -45,7 +45,6 @@ export function useNotify(): NotifyApi {
   function alert(options: NotifyAlertOptions): void {
     const instance = $modal.create({
       body: options.message,
-      centered: true,
       okOnly: true,
       okTitle: options.okText || 'OK',
       onHidden: () => void instance.destroy(), // one modal per call: never pile up hidden ones

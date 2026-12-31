@@ -16,7 +16,7 @@ const OPTIONAL_CATEGORIES: (keyof ConsentChoice)[] = ['ads'];
 </script>
 
 <template>
-  <BModal :title="t('title')" centered>
+  <BModal :title="t('title')">
     <p class="small text-body-secondary" v-text="t('intro')" />
 
     <div class="border rounded p-3 mb-3">
