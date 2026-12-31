@@ -854,7 +854,8 @@ rows yet, over the dimmed rows (no clicks, no focus) when there are. The `empty`
 
 Below `breakpoint` (a Bootstrap one: `sm`, `md`, `lg`, `xl` or `xxl`; `lg` by default) the table becomes a list when
 the page fills the `breakpoint` slot: each item is a row of a `BListGroup` with whatever the slot renders. From it up,
-the table. Only one of the two is mounted. Without the slot, it is always the table.
+the table. Only one of the two is mounted. Without the slot, it is always the table;
+with the prop but no slot it also warns in the console, only in development.
 
 ```vue
 <MKTableDatagrid v-model="$datagrid" breakpoint="md" @fetch="execute()">

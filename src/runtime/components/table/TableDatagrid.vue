@@ -21,7 +21,7 @@ const emit = defineEmits({
 const slots = useSlots();
 
 const props = defineProps({
-  breakpoint: { type: String as PropType<'sm' | 'md' | 'lg' | 'xl' | 'xxl'>, default: 'lg' }, // the table from here up, the `breakpoint` slot below
+  breakpoint: { type: String as PropType<'sm' | 'md' | 'lg' | 'xl' | 'xxl'>, default: undefined }, // the table from here up, the `breakpoint` slot below; lg without it
   emptyText: { type: String, default: undefined },
   hideHeader: { type: Boolean, default: false },
   hideFooter: { type: Boolean, default: false },
@@ -36,8 +36,10 @@ const { t } = useI18n({ useScope: 'local' });
 
 const [DefinePlaceholder, ReusePlaceholder] = createReusableTemplate({ inheritAttrs: false }); // no rows: the same in the table and in the list
 
-const isBelowBreakpoint = useBreakpoints(breakpointsBootstrapV5).smaller(() => props.breakpoint);
+const isBelowBreakpoint = useBreakpoints(breakpointsBootstrapV5).smaller(() => props.breakpoint ?? 'lg');
 const isList = computed(() => Boolean(slots['breakpoint']) && isBelowBreakpoint.value); // only one of the two views is mounted
+
+if (import.meta.dev && props.breakpoint && !slots['breakpoint']) console.warn(`[MKTableDatagrid] breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
 
 const instance = getCurrentInstance();
 const canFetch = Boolean(instance?.vnode?.props?.onFetch);
