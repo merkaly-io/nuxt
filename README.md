@@ -892,6 +892,13 @@ rows yet, over the dimmed rows (no clicks, no focus) when there are. The `empty`
 `empty-text` only show once the load is over, so the slot needs no loading state of its own. With
 `$datagrid.error` set and no `empty` slot, the table says that the items could not be loaded.
 
+The footer has a page size select: the initial `limit` is the smallest option, followed by the ones of 25, 50 and 100
+above it (`$datagrid.limits`). It is enabled when `total` is greater than that initial `limit`, or a larger one is in use. Choosing one goes back to
+page 1 and emits `fetch` once, with `paginate`. The list below `breakpoint` has no select.
+
+With a `name` (`<MKTableDatagrid name="products" ... />`), unique in the app, the chosen size is kept in `localStorage`
+and the table starts with it after a reload. Without `name` nothing is saved.
+
 Below `breakpoint` (a Bootstrap one: `sm`, `md`, `lg`, `xl` or `xxl`; `lg` by default) the table becomes a list when
 the page fills the `breakpoint` slot: each item is a row of a `BListGroup` with whatever the slot renders. From it up,
 the table. Only one of the two is mounted. Without the slot, it is always the table;

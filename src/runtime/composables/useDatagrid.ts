@@ -38,6 +38,7 @@ export interface DataGrid<C = unknown> {
   };
   items: DataGridItem<C>[];
   limit: number;
+  limits: number[]; // page sizes to choose from: the initial limit is the smallest
   loading: boolean;
   page: number;
   pagination: Pagination; // page, limit and total live here; the fields above are aliases
@@ -57,12 +58,15 @@ interface OptionArgs<D> {
   total?: number;
 }
 
+const PAGE_SIZES = [25, 50, 100]; // the api takes 100 at most
+
 export function useDatagrid<D = unknown>(options: MaybeRefOrGetter<OptionArgs<D>>): DataGrid<D> {
   const params = toValue(options); // initial values for items/page/etc.
   const isDynamic = typeof options === 'function' || isRef(options);
   const columns = isDynamic ? computed(() => toValue(options).columns) : params.columns; // getter: columns follow i18n/refs
 
-  const pagination = usePagination({ limit: params.limit ?? 10 });
+  const initialLimit = params.limit ?? 10;
+  const pagination = usePagination({ limit: initialLimit });
 
   if (params.total !== undefined) pagination.total = params.total;
 
@@ -94,6 +98,7 @@ export function useDatagrid<D = unknown>(options: MaybeRefOrGetter<OptionArgs<D>
     },
     items: params.items ?? [],
     limit: toRef(pagination, 'limit'),
+    limits: [initialLimit, ...PAGE_SIZES.filter(size => size > initialLimit)],
     loading: params.loading ?? false,
     page: toRef(pagination, 'page'),
     pagination,
