@@ -58,6 +58,8 @@ hook('page:finish', () => regenerate());
   <main>
     <NuxtLoadingIndicator color="var(--bs-primary)" :height="3" />
 
+    <NuxtRouteAnnouncer />
+
     <Notivue v-slot="item">
       <Notification :item="item" :theme="pastelTheme" title>
         <NotificationProgress :item="item" />
