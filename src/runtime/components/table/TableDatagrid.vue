@@ -1,6 +1,6 @@
 <script generic="G" lang="ts" setup>
 import { sentenceCase } from 'change-case';
-import { breakpointsBootstrapV5, createReusableTemplate, useBreakpoints } from '@vueuse/core';
+import { breakpointsBootstrapV5, createReusableTemplate, useBreakpoints, useLocalStorage } from '@vueuse/core';
 import type { PropType } from '#imports';
 import { computed, getCurrentInstance, useSlots } from '#imports';
 import { useI18n } from 'vue-i18n';
@@ -29,10 +29,18 @@ const props = defineProps({
   hideFooter: { type: Boolean, default: false },
   hidePagination: { type: Boolean, default: false },
   hideSelect: { type: Boolean, default: false },
+  name: { type: String, default: undefined }, // remembers the page size of this table in the browser
 });
 
 const $datagrid = defineModel<DataGrid<G>>({ type: Object, required: true });
 const rows = computed(() => $datagrid.value.items as DatagridRow[]);
+
+const savedLimit = props.name ? useLocalStorage(`datagrid:${props.name}:limit`, $datagrid.value.limit, { writeDefaults: false }) : undefined;
+
+if (savedLimit && savedLimit.value !== $datagrid.value.limit && $datagrid.value.limits.includes(savedLimit.value)) {
+  $datagrid.value.limit = savedLimit.value;
+  emit('fetch', 'paginate'); // in setup: it replaces the first read of the page before that one leaves the browser
+}
 
 const { t } = useI18n({ useScope: 'local' });
 
@@ -159,6 +167,8 @@ function changePage(page: number) {
 function changeLimit(limit: number) {
   $datagrid.value.page = 1;
   $datagrid.value.limit = limit;
+  if (savedLimit) savedLimit.value = limit;
+
   emit('fetch', 'paginate');
 }
 
