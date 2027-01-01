@@ -82,6 +82,12 @@ const paginationText = computed(() => {
   };
 });
 
+const canChangeLimit = computed(() => {
+  const [smallest] = $datagrid.value.limits;
+
+  return paginationText.value.values.total > smallest! || $datagrid.value.limit !== smallest; // a failed load leaves total at 0: still a way back to the smallest
+});
+
 const isFirstPage = computed(() => $datagrid.value.page <= 1);
 const isLastPage = computed(() => paginationText.value.values.final >= paginationText.value.values.total);
 
@@ -144,7 +150,15 @@ function emitSearch() {
 }
 
 function changePage(page: number) {
+  if (page === $datagrid.value.page) return; // BPagination also emits when the page size changes
+
   $datagrid.value.page = page;
+  emit('fetch', 'paginate');
+}
+
+function changeLimit(limit: number) {
+  $datagrid.value.page = 1;
+  $datagrid.value.limit = limit;
   emit('fetch', 'paginate');
 }
 
@@ -404,18 +418,24 @@ function getRowAttrs(item: G, idx: number): Record<string, unknown> {
 
         <BRow v-else align-h="between" align-v="center" class="w-100">
           <BCol cols="auto">
-            <BFormSelect v-model="$datagrid.limit" :options="[$datagrid.limit]" class="form-select-solid" disabled size="sm" />
+            <BFormSelect
+              :disabled="$datagrid.loading || !canChangeLimit"
+              :model-value="$datagrid.limit"
+              :options="$datagrid.limits"
+              class="form-select-solid"
+              size="sm"
+              @update:model-value="changeLimit(Number($event))" />
           </BCol>
 
           <BCol v-show="!isFirstLoad" cols="auto">
             <BPagination
-              v-model="$datagrid.page"
               :disabled="$datagrid.loading"
+              :model-value="$datagrid.page"
               :per-page="$datagrid.limit"
               :total-rows="$datagrid.total"
               class="mb-0"
               no-goto-end-buttons
-              @update:model-value="emit('fetch', 'paginate')" />
+              @update:model-value="changePage(Number($event))" />
           </BCol>
 
           <BCol class="text-muted" cols="auto">
