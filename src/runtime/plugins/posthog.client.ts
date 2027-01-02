@@ -149,7 +149,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   const authResolved = until(isLoading).toBe(false); // session known: signed in or anonymous, before the first event
 
   const resolveTenant = () => {
-    if (!$config.merkaly.auth0.requiresTenant) return authResolved;
+    if (!$config.merkaly.auth0.requiresTenant) {
+      return authResolved;
+    }
 
     return authResolved.then(() => until(() => Boolean(organization.value) || hasFailed()).toBe(true)); // tenant apps (admin, store): no event without its store, unless the login failed and there is none
   };

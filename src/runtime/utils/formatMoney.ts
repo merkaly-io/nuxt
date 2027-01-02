@@ -35,7 +35,9 @@ export function isCurrencyCode(value?: string): value is string {
 }
 
 function getCurrency(options: FormatMoneyOptions, symbol?: string) {
-  if (!symbol) return options.currency ?? DEFAULT_MONEY_CURRENCY;
+  if (!symbol) {
+    return options.currency ?? DEFAULT_MONEY_CURRENCY;
+  }
 
   return isCurrencyCode(options.symbolCurrency) ? options.symbolCurrency : DEFAULT_MONEY_CURRENCY;
 }
