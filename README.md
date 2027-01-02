@@ -880,7 +880,7 @@ const $datagrid = useDatagrid<OrderEntity>(() => ({
   columns: { number: { title: $t('order.number') } },
   items: () => data.value ?? [],
   loading, // a ref, such as the one of useApi
-  total: () => meta.value?.pagination.totalItems, // undefined until it is known: the page is not clamped
+  total: () => meta.value?.pagination?.totalItems, // undefined until it is known: the page is not clamped
 }));
 ```
 
