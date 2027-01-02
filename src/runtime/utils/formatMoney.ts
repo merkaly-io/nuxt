@@ -34,14 +34,17 @@ export function isCurrencyCode(value?: string): value is string {
   return Boolean(value && CURRENCY_CODE.test(value));
 }
 
+function getCurrency(options: FormatMoneyOptions, symbol?: string) {
+  if (!symbol) return options.currency ?? DEFAULT_MONEY_CURRENCY;
+
+  return isCurrencyCode(options.symbolCurrency) ? options.symbolCurrency : DEFAULT_MONEY_CURRENCY;
+}
+
 function toFormatter(options: FormatMoneyOptions) {
   const symbol = isCurrencyCode(options.currency) ? undefined : options.currency;
-  const currency = symbol
-    ? (isCurrencyCode(options.symbolCurrency) ? options.symbolCurrency : DEFAULT_MONEY_CURRENCY)
-    : (options.currency ?? DEFAULT_MONEY_CURRENCY);
 
   const formatter = new Intl.NumberFormat(options.locale || DEFAULT_MONEY_LOCALE, {
-    currency: currency.toUpperCase(),
+    currency: getCurrency(options, symbol).toUpperCase(),
     maximumFractionDigits: options.maximumFractionDigits,
     notation: options.notation,
     signDisplay: 'negative', // -0 and amounts that round to zero never get a minus
