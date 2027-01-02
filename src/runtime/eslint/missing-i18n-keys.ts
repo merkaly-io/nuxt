@@ -16,7 +16,9 @@ const missingI18nKeys: Rule.RuleModule = {
       const keys = new Set(messages.map(({ key }) => key.type === 'Identifier' ? key.name : String((key as Literal).value)));
 
       messages.forEach(({ value }) => {
-        if (value.type !== 'Literal') return;
+        if (value.type !== 'Literal') {
+          return;
+        }
 
         [...String(value.value).matchAll(LINK)]
           .map(([, literal, key]) => (literal ?? key)!)

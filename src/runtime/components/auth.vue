@@ -49,13 +49,21 @@ function handleCode() {
 }
 
 callOnce(async () => {
-  if (error) return handleError();
+  if (error) {
+    return handleError();
+  }
 
-  if (code) return handleCode();
+  if (code) {
+    return handleCode();
+  }
 
-  if (invitation && organization) return handleInvite();
+  if (invitation && organization) {
+    return handleInvite();
+  }
 
-  if (organization) return handleOrganization();
+  if (organization) {
+    return handleOrganization();
+  }
 
   return $auth0.loginWithRedirect({ appState: { target: redirect } });
 });

@@ -68,7 +68,9 @@ export function useDatagrid<D = unknown>(options: MaybeRefOrGetter<OptionArgs<D>
   const initialLimit = params.limit ?? 10;
   const pagination = usePagination({ limit: initialLimit });
 
-  if (params.total !== undefined) pagination.total = params.total;
+  if (params.total !== undefined) {
+    pagination.total = params.total;
+  }
 
   const state = reactive({
     columns,
@@ -77,8 +79,11 @@ export function useDatagrid<D = unknown>(options: MaybeRefOrGetter<OptionArgs<D>
       addItem(item: D, options: DataGridAddItemOptions = {}) {
         const mode = options.mode ?? 'append';
 
-        if (mode === 'prepend') state.items.unshift(item as never);
-        else state.items.push(item as never);
+        if (mode === 'prepend') {
+          state.items.unshift(item as never);
+        } else {
+          state.items.push(item as never);
+        }
 
         state.total += 1;
 

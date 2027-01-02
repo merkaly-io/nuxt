@@ -15,9 +15,13 @@ const policyUrl = $config.merkaly.consent?.policyUrl; // an app path or an absol
 const isExternalPolicy = Boolean(policyUrl?.startsWith('http')); // another site (http or https): new tab
 
 const policyLink = computed(() => {
-  if (!policyUrl) return undefined;
+  if (!policyUrl) {
+    return undefined;
+  }
 
-  if (isExternalPolicy || !$localePath) return policyUrl;
+  if (isExternalPolicy || !$localePath) {
+    return policyUrl;
+  }
 
   return $localePath(policyUrl); // prefix strategy: /pt/...
 });

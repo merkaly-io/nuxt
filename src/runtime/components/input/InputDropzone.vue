@@ -42,23 +42,35 @@ const { isOverDropZone } = useDropZone(dropZone, {
 });
 
 function reasonOf(file: File): InputDropzoneRejection['reason'] | undefined {
-  if (props.accept.length && !props.accept.includes(file.type)) return 'type';
-  if (props.maxSize && file.size > props.maxSize) return 'size';
+  if (props.accept.length && !props.accept.includes(file.type)) {
+    return 'type';
+  }
+  if (props.maxSize && file.size > props.maxSize) {
+    return 'size';
+  }
 }
 
 function pick(files: File[]) {
-  if (props.disabled || !files.length) return;
+  if (props.disabled || !files.length) {
+    return;
+  }
 
   const checked = (props.multiple ? files : files.slice(0, 1)).map(file => ({ file, reason: reasonOf(file) }));
   const rejections = checked.filter((it): it is InputDropzoneRejection => Boolean(it.reason));
   const accepted = checked.filter(it => !it.reason).map(it => it.file);
 
-  if (rejections.length) emit('reject', rejections);
-  if (accepted.length) emit('select', accepted);
+  if (rejections.length) {
+    emit('reject', rejections);
+  }
+  if (accepted.length) {
+    emit('select', accepted);
+  }
 }
 
 function openDialog() {
-  if (!props.disabled) open();
+  if (!props.disabled) {
+    open();
+  }
 }
 
 defineExpose({ open: openDialog });

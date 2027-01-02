@@ -10,7 +10,9 @@ const reported = new Set<string>(); // once per page load in the browser, once p
 function reportMissingTranslation(locale: string, key: string) {
   const id = `${locale}:${key}`;
 
-  if (reported.has(id)) return;
+  if (reported.has(id)) {
+    return;
+  }
 
   reported.add(id);
 
@@ -28,12 +30,16 @@ export default defineNuxtPlugin({
   // @ts-expect-error The plugin names of @nuxtjs/i18n aren't typed in this package
   dependsOn: ['i18n:plugin'], // addPlugin puts this one before it
   setup({ $i18n }) {
-    if (import.meta.dev) return; // vue-i18n already warns in dev
+    if (import.meta.dev) {
+      return; // vue-i18n already warns in dev
+    }
 
     const composer = $i18n as Composer;
 
     composer.setMissingHandler((locale, key) => { // returns nothing: the text on screen stays the same
-      if (!Object.keys(composer.getLocaleMessage(composer.locale.value)).length) return; // the messages did not load: not one report per key
+      if (!Object.keys(composer.getLocaleMessage(composer.locale.value)).length) {
+        return; // the messages did not load: not one report per key
+      }
 
       reportMissingTranslation(locale, key);
     });

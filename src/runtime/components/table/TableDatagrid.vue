@@ -49,7 +49,9 @@ const [DefinePlaceholder, ReusePlaceholder] = createReusableTemplate({ inheritAt
 const isBelowBreakpoint = useBreakpoints(breakpointsBootstrapV5).smaller(() => props.breakpoint ?? 'lg');
 const isList = computed(() => Boolean(slots['breakpoint']) && isBelowBreakpoint.value); // only one of the two views is mounted
 
-if (import.meta.dev && props.breakpoint && !slots['breakpoint']) logger.warn(`breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
+if (import.meta.dev && props.breakpoint && !slots['breakpoint']) {
+  logger.warn(`breakpoint="${props.breakpoint}" does nothing without the #breakpoint slot: the table always shows`);
+}
 
 const instance = getCurrentInstance();
 const canFetch = Boolean(instance?.vnode?.props?.onFetch);
@@ -158,7 +160,9 @@ function emitSearch() {
 }
 
 function changePage(page: number) {
-  if (page === $datagrid.value.page) return; // BPagination also emits when the page size changes
+  if (page === $datagrid.value.page) {
+    return; // BPagination also emits when the page size changes
+  }
 
   $datagrid.value.page = page;
   emit('fetch', 'paginate');
@@ -167,7 +171,9 @@ function changePage(page: number) {
 function changeLimit(limit: number) {
   $datagrid.value.page = 1;
   $datagrid.value.limit = limit;
-  if (savedLimit) savedLimit.value = limit;
+  if (savedLimit) {
+    savedLimit.value = limit;
+  }
 
   emit('fetch', 'paginate');
 }

@@ -11,7 +11,9 @@ export const useOrganization = () => { // id (tenant) plus the data loaded by de
   const setId = (value: string, options: { server?: boolean } = {}) => {
     id.value = value;
 
-    if (options.server) fromServer.value = true;
+    if (options.server) {
+      fromServer.value = true;
+    }
   };
 
   return { ...stage, fromServer, hasId, id, setId };

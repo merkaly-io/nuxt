@@ -30,19 +30,29 @@ const isMissing = computed(() => isOrganization.value && props.error.status === 
 const canSwitch = computed(() => isMissing.value && isAuthenticated.value); // signed in: pick another organization
 
 const title = computed(() => {
-  if (isDenied.value) return t('deniedTitle');
+  if (isDenied.value) {
+    return t('deniedTitle');
+  }
 
-  if (isMissing.value) return t('missingTitle');
+  if (isMissing.value) {
+    return t('missingTitle');
+  }
 
   return isOrganization.value ? t('organizationTitle') : t('sessionTitle');
 });
 
 const description = computed(() => {
-  if (isDenied.value) return t('deniedDescription');
+  if (isDenied.value) {
+    return t('deniedDescription');
+  }
 
-  if (isCallback.value) return t('callbackDescription');
+  if (isCallback.value) {
+    return t('callbackDescription');
+  }
 
-  if (isMissing.value) return t(canSwitch.value ? 'missingSwitchDescription' : 'missingDescription');
+  if (isMissing.value) {
+    return t(canSwitch.value ? 'missingSwitchDescription' : 'missingDescription');
+  }
 
   return isOrganization.value ? t('organizationDescription') : t('sessionDescription');
 });

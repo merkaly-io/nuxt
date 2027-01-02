@@ -13,7 +13,9 @@ export function useLogger(group: string) { // console everywhere; in production 
   const print = (level: LogLevel) => (message: string, detail?: unknown) => {
     console[level](`[${group}] ${message}`, ...(detail === undefined ? [] : [detail]));
 
-    if (import.meta.server || import.meta.dev) return; // dev never sends
+    if (import.meta.server || import.meta.dev) {
+      return; // dev never sends
+    }
 
     void tryUseNuxtApp()?.callHook('merkaly:log', { detail, group, level, message }); // resolved on each line: a logger can live outside setup; without a key nobody listens
   };

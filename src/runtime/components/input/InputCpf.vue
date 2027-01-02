@@ -17,7 +17,9 @@ const digits = computed(() => toDigits(cpf.value, LENGTH));
 const isValid = computed(() => isValidCpf(digits.value));
 
 const state = computed(() => {
-  if (props.state !== undefined) return props.state;
+  if (props.state !== undefined) {
+    return props.state;
+  }
 
   return digits.value.length === LENGTH && !isValid.value ? false : null;
 });

@@ -15,7 +15,9 @@ function resolveTarget(event: H3Event) {
   const origin = ASSETS_PATH_PATTERN.test(path) ? ASSETS_ORIGIN : INGEST_ORIGIN;
   const target = new URL(origin + path); // concatenated: `//host` stays a path of PostHog
 
-  if (target.origin !== origin) throw createError({ statusCode: 400, statusMessage: 'Invalid PostHog path' });
+  if (target.origin !== origin) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid PostHog path' });
+  }
 
   return target;
 }
@@ -30,7 +32,9 @@ function buildHeaders(event: H3Event, target: URL) {
 
   const authorization = getRequestHeader(event, 'authorization');
 
-  if (authorization && POSTHOG_TOKEN_PATTERN.test(authorization)) headers.set('authorization', authorization); // project tokens only
+  if (authorization && POSTHOG_TOKEN_PATTERN.test(authorization)) {
+    headers.set('authorization', authorization); // project tokens only
+  }
 
   const chain = getRequestHeader(event, 'x-forwarded-for');
   const client = event.node.req.socket.remoteAddress;
@@ -43,7 +47,9 @@ function buildHeaders(event: H3Event, target: URL) {
 function limitBody(event: H3Event, state: { tooLarge: boolean }) {
   const stream = getRequestWebStream(event);
 
-  if (!stream) return undefined;
+  if (!stream) {
+    return undefined;
+  }
 
   let size = 0;
 
@@ -51,7 +57,9 @@ function limitBody(event: H3Event, state: { tooLarge: boolean }) {
     transform(chunk, controller) {
       size += chunk.byteLength;
 
-      if (size <= MAX_BODY_BYTES) return controller.enqueue(chunk);
+      if (size <= MAX_BODY_BYTES) {
+        return controller.enqueue(chunk);
+      }
 
       state.tooLarge = true;
       controller.error(new Error('PostHog body too large'));
@@ -76,7 +84,9 @@ export default defineEventHandler((event) => {
     redirect: 'manual',
   } as RequestInit)
     .catch((reason: Error) => {
-      if (state.tooLarge) throw createError({ statusCode: 413, statusMessage: 'Payload Too Large' });
+      if (state.tooLarge) {
+        throw createError({ statusCode: 413, statusMessage: 'Payload Too Large' });
+      }
 
       throw createError({ cause: reason, statusCode: 502, statusMessage: 'PostHog unreachable' });
     })

@@ -19,11 +19,15 @@ const FULL_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', hour: '2-digit',
 
 // "há 3 horas" under the threshold, else "27 de nov. de 2026, 00:33"; future dates in full; undefined without a valid date
 export function formatRecentDate(date?: Date | string | number | null, options: FormatRecentDateOptions = {}) {
-  if (date === undefined || date === null || date === '') return undefined;
+  if (date === undefined || date === null || date === '') {
+    return undefined;
+  }
 
   const value = new Date(date);
 
-  if (Number.isNaN(value.getTime())) return undefined;
+  if (Number.isNaN(value.getTime())) {
+    return undefined;
+  }
 
   const locale = options.locale || getAppLocale();
   const elapsed = Date.now() - value.getTime();

@@ -10,7 +10,9 @@ export function useTimeLeft(target: MaybeRefOrGetter<Date | string | null | unde
   const seconds = computed(() => {
     const date = toValue(target);
 
-    if (!date) return undefined;
+    if (!date) {
+      return undefined;
+    }
 
     return Math.max(0, Math.floor((new Date(date).getTime() - now.value.getTime()) / 1000));
   });

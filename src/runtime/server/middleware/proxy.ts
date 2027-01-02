@@ -70,8 +70,11 @@ export default defineEventHandler((event) => {
   event.node.req.headers['x-forwarded-host'] = url.host; // the edge (Railway) overwrites it: TENANT_HOST_HEADER carries the host
   event.node.req.headers[TENANT_HOST_HEADER] = url.host;
 
-  if ($config.merkaly.auth0.client) event.node.req.headers[CLIENT_HEADER] = $config.merkaly.auth0.client; // the app's Auth0 client id, set here so the browser value never counts
-  else Reflect.deleteProperty(event.node.req.headers, CLIENT_HEADER);
+  if ($config.merkaly.auth0.client) {
+    event.node.req.headers[CLIENT_HEADER] = $config.merkaly.auth0.client; // the app's Auth0 client id, set here so the browser value never counts
+  } else {
+    Reflect.deleteProperty(event.node.req.headers, CLIENT_HEADER);
+  }
 
   const clientIp = event.node.req.headers['cf-connecting-ip'] || getRequestIP(event); // Cloudflare overwrites it; the socket only locally, never X-Forwarded-For
 
@@ -89,7 +92,9 @@ export default defineEventHandler((event) => {
 
   const target = new URL(targetOrigin.origin + path); // concatenated: `//host` stays a path of the api
 
-  if (target.origin !== targetOrigin.origin) throw createError({ statusCode: 400, statusMessage: 'Invalid api path' });
+  if (target.origin !== targetOrigin.origin) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid api path' });
+  }
 
   assertBodySize(event); // before proxyRequest buffers it
 

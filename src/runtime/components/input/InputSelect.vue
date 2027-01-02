@@ -37,7 +37,9 @@ const { t } = useI18n({ useScope: 'local' });
 const model = defineModel({ type: [String, Object, Number, Boolean, Array], default: undefined });
 
 onBeforeMount(() => {
-  if (props.selectedItem) return;
+  if (props.selectedItem) {
+    return;
+  }
   if (model.value) {
     emit('request:selected', model.value);
   }
@@ -65,7 +67,9 @@ const mergedOptions = computed<T[]>(() => {
   const options = sortedOptions.value;
   const selected = props.selectedItem as T | undefined;
 
-  if (!selected) return options;
+  if (!selected) {
+    return options;
+  }
 
   const filtered = options.filter(
     (item) => props.fieldValue(item) !== props.fieldValue(selected),
@@ -94,7 +98,9 @@ const bindAttrs = computed<Partial<VueSelectProps>>(() => ({
 
 const bindOn = {
   search: (value: string) => {
-    if (value) debouncedFn(value);
+    if (value) {
+      debouncedFn(value);
+    }
 
     return value;
   },
