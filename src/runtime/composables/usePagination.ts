@@ -1,5 +1,6 @@
 import { useOffsetPagination } from '@vueuse/core';
-import { computed, reactive, ref, watch } from '#imports';
+import { computed, reactive, ref, toValue, watch } from '#imports';
+import type { MaybeRefOrGetter } from '#imports';
 
 export interface PaginationMeta {
   pagination?: { nextPage?: number | null; totalItems?: number };
@@ -28,11 +29,13 @@ export interface Pagination {
 interface PaginationOptions {
   limit?: number;
   page?: number;
+  total?: MaybeRefOrGetter<number | undefined>; // followed instead of setTotal; undefined until it is known
 }
 
 export function usePagination(options: PaginationOptions = {}): Pagination { // useOffsetPagination + what the api lists need
-  const known = ref<number | null>(null); // null until the api answers: no clamping (a ?page=3 from the url survives)
-  const total = computed({ get: () => known.value ?? 0, set: value => void (known.value = value) });
+  const answered = ref<number>(); // what setTotal or `total = n` left
+  const known = computed(() => toValue(options.total) ?? answered.value ?? null); // null until the api answers: no clamping (a ?page=3 from the url survives)
+  const total = computed({ get: () => known.value ?? 0, set: value => void (answered.value = value) });
 
   const offset = useOffsetPagination({ page: options.page ?? 1, pageSize: options.limit ?? 10, total: () => known.value ?? Number.POSITIVE_INFINITY }); // clamps the page once the total is known
 

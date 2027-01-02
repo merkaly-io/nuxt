@@ -839,6 +839,7 @@ and a missing or invalid date returns `undefined`, so a tooltip bound to it stay
 
 - `setTotal(meta)`: reads `meta.pagination.totalItems`. Until the first total arrives the page is not clamped, so a
   `?page=3` from the url survives the first request.
+- `total` option: a ref or a getter to follow instead of calling `setTotal`; `undefined` until it is known.
 - `query`: the `{ limit, page }` object for the `pagination` param.
 - `onChange(callback)`: one call per change of page and/or limit (a limit change that clamps the page is still one call).
 - `resetPage()`: for filter changes. Goes back to page 1, or, when already there, runs the `onChange` callbacks:
@@ -871,6 +872,20 @@ With a getter (or ref) the `columns` are recomputed reactively, so titles from i
 follow a locale change. The rest of the options (`items`, `limit`, `total`, `search`,
 `row`, ...) are read once as initial values; the state (`items`, `page`, `loading`,
 ...) is never reset by a recompute.
+
+`items`, `loading` and `total` also take a ref or a getter, and then the table follows it, with no watcher in the page:
+
+```ts
+const $datagrid = useDatagrid<OrderEntity>(() => ({
+  columns: { number: { title: $t('order.number') } },
+  items: () => data.value ?? [],
+  loading, // a ref, such as the one of useApi
+  total: () => meta.value?.pagination?.totalItems, // undefined until it is known: the page is not clamped
+}));
+```
+
+The page then changes its own data: `$datagrid.items = ...`, `$datagrid.loading = ...`, `fn.addItem` and `fn.removeItem`
+are only for the grids that keep their own state. `total` is read right away, so declare what it uses before the grid.
 
 ```ts
 const { t: $t } = useI18n();
