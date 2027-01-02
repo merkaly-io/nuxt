@@ -70,7 +70,9 @@ export function useNotify(): NotifyApi {
       onOk: (event: BvTriggerableEvent) => {
         const result = options.onConfirm?.();
 
-        if (!(result instanceof Promise)) return; // sync: closes right away
+        if (!(result instanceof Promise)) {
+          return; // sync: closes right away
+        }
 
         event.preventDefault();
         setBusy(true);

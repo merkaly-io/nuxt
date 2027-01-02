@@ -46,7 +46,9 @@ export function useNavigation(page?: NavigationItemOrGetter) {
 
 
   function regenerate() {
-    if (!pendingRoute.value) return;
+    if (!pendingRoute.value) {
+      return;
+    }
 
     const route = pendingRoute.value;
     pendingRoute.value = null;

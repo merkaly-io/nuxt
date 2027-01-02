@@ -74,14 +74,23 @@ const toError = (reason: unknown): BootstrapError => {
 const resolveLoader = async <T>(nuxtApp: NuxtApp, loader: BootstrapLoader<T>): Promise<{ data: T, meta: object }> => {
   const result = await nuxtApp.runWithContext(loader);
 
-  if (!isAdapter<T>(result)) return { data: result, meta: {} };
+  if (!isAdapter<T>(result)) {
+    return { data: result, meta: {} };
+  }
 
-  if (result.loading.value) await until(result.loading).toBe(false); // immediate adapter, already running
-  else await nuxtApp.runWithContext(() => result.execute()); // server: the context is lost after an await
+  if (result.loading.value) {
+    await until(result.loading).toBe(false); // immediate adapter, already running
+  } else {
+    await nuxtApp.runWithContext(() => result.execute()); // server: the context is lost after an await
+  }
 
-  if (result.error.value) throw result.error.value; // adapters resolve on api errors
+  if (result.error.value) {
+    throw result.error.value; // adapters resolve on api errors
+  }
 
-  if (result.data.value == null) throw new Error('Empty response'); // loud: a stage never resolves to nothing
+  if (result.data.value == null) {
+    throw new Error('Empty response'); // loud: a stage never resolves to nothing
+  }
 
   return { data: result.data.value, meta: (result.meta?.value as object | undefined) ?? {} };
 };
@@ -90,8 +99,12 @@ export const runBootstrapStage = async (nuxtApp: NuxtApp, stage: BootstrapStage,
   const loader = registry.get(nuxtApp)?.[stage] as BootstrapLoader<StageData[typeof stage]> | undefined;
   const { data, error, meta, status } = await inApp(nuxtApp, () => useBootstrapState(stage));
 
-  if (!loader) return true;
-  if (status.value === 'success' && !force) return true; // SSR payload or an earlier run
+  if (!loader) {
+    return true;
+  }
+  if (status.value === 'success' && !force) {
+    return true; // SSR payload or an earlier run
+  }
 
   status.value = 'pending';
   error.value = undefined;

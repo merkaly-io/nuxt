@@ -86,7 +86,9 @@ export default defineNuxtPlugin(({ provide }) => {
 
   const { public: $config } = useRuntimeConfig();
 
-  if (import.meta.server) allowLocalCertificates($config.merkaly.api.url);
+  if (import.meta.server) {
+    allowLocalCertificates($config.merkaly.api.url);
+  }
 
   const nuxtApp = useNuxtApp();
   const renewed = new WeakSet<ApiOptions>(); // repeated calls, a second 401 is not renewed again
@@ -118,7 +120,9 @@ export default defineNuxtPlugin(({ provide }) => {
   };
 
   const assertSameOrganization = () => { // nothing leaves this tab while the session is of another organization
-    if (useAuth().isOrganizationReplaced.value) throw new Error('[api] Not sent: another tab signed in to another organization');
+    if (useAuth().isOrganizationReplaced.value) {
+      throw new Error('[api] Not sent: another tab signed in to another organization');
+    }
   };
 
   const requestHeaders = (options: ParamsOptions & { tenant?: string, token?: string | null }) => ({
@@ -135,7 +139,9 @@ export default defineNuxtPlugin(({ provide }) => {
     const canRenew = import.meta.client && Boolean(claims.value) && !isExpired.value && !renewed.has(options); // anonymous visitors never renew
     let unauthorized = false; // 401 held back to renew the token and repeat the call
 
-    if (import.meta.client && token.value) await nuxtApp.$auth0?.getTokenSilently(); // cached until it expires, then renewed with the refresh token
+    if (import.meta.client && token.value) {
+      await nuxtApp.$auth0?.getTokenSilently(); // cached until it expires, then renewed with the refresh token
+    }
     const tenant = requireTenant(url, options);
 
     let result: T | undefined;
@@ -147,22 +153,29 @@ export default defineNuxtPlugin(({ provide }) => {
       told = true;
 
       if (options.controller?.signal.aborted) { // aborts are intended: no hooks, no error
-        if (options.loading) options.loading.value = false;
+        if (options.loading) {
+          options.loading.value = false;
+        }
 
         return;
       }
 
-      if (options.onFatal) await options.onFatal(error);
-      else {
+      if (options.onFatal) {
+        await options.onFatal(error);
+      } else {
         logger.warn(`${nameOf(url, options.method)} failed without a response and has no onFatal: critical errors should be handled with onFatal`, error);
         await options.onError?.(error, { request, response: response ?? (Response.error() as FetchResponse<unknown>) }); // status 0: no response
       }
 
-      if (options.error) options.error.value = error;
+      if (options.error) {
+        options.error.value = error;
+      }
 
       await options?.onComplete?.({ response, request });
 
-      if (options.loading) options.loading.value = false;
+      if (options.loading) {
+        options.loading.value = false;
+      }
     };
 
     await $fetch(url, {
@@ -176,10 +189,18 @@ export default defineNuxtPlugin(({ provide }) => {
 
       onRequest: async () => {
         nuxtApp.runWithContext(assertSameOrganization); // first: the data on screen stays
-        if (options.data) options.data.value = options.default?.();
-        if (options.meta) options.meta.value = {};
-        if (options.error) options.error.value = undefined;
-        if (options.loading) options.loading.value = true;
+        if (options.data) {
+          options.data.value = options.default?.();
+        }
+        if (options.meta) {
+          options.meta.value = {};
+        }
+        if (options.error) {
+          options.error.value = undefined;
+        }
+        if (options.loading) {
+          options.loading.value = true;
+        }
 
         const result = await options?.onBeforeSend?.({ body: options.body, headers: options.headers, query: options.query }); // a throwing hook fails the request: onFatal and `error`
 
@@ -195,38 +216,58 @@ export default defineNuxtPlugin(({ provide }) => {
         const { data, meta } = (_data || {});
 
         unauthorized = status === 401 && canRenew; // held back: no hooks yet, the call is repeated below
-        if (unauthorized) return;
+        if (unauthorized) {
+          return;
+        }
 
         told = true;
         await options?.onResponse?.({ response, request });
 
-        if (status >= 400) return; // errors go through onResponseError
+        if (status >= 400) {
+          return; // errors go through onResponseError
+        }
 
         result = data as T;
         await options?.onSuccess?.({ data, meta, headers, params: options.params as object });
-        if (options.data) options.data.value = data;
-        if (options.meta) options.meta.value = meta;
+        if (options.data) {
+          options.data.value = data;
+        }
+        if (options.meta) {
+          options.meta.value = meta;
+        }
 
         await options?.onComplete?.({ response, request });
 
-        if (options.loading) options.loading.value = false;
+        if (options.loading) {
+          options.loading.value = false;
+        }
       },
 
       onResponseError: async ({ response, request }) => {
         const { _data, status } = response;
 
-        if (unauthorized) return;
+        if (unauthorized) {
+          return;
+        }
 
-        if (status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token'); // boot failures go to the error slot
+        if (status === 401 && renewed.has(options) && !isLoading.value) {
+          expire('the api refused a fresh token'); // boot failures go to the error slot
+        }
 
-        if (status >= 500) logger.error(`${nameOf(url, options.method)} answered ${status}`);
+        if (status >= 500) {
+          logger.error(`${nameOf(url, options.method)} answered ${status}`);
+        }
 
         await options.onError?.(_data, { response, request });
-        if (options.error) options.error.value = _data;
+        if (options.error) {
+          options.error.value = _data;
+        }
 
         await options?.onComplete?.({ response, request });
 
-        if (options.loading) options.loading.value = false;
+        if (options.loading) {
+          options.loading.value = false;
+        }
       },
 
       query: options?.query,
@@ -235,12 +276,20 @@ export default defineNuxtPlugin(({ provide }) => {
 
       signal: options.controller?.signal,
     }).catch((error: Error) => {
-      if (unauthorized) return; // retried below
-      if (!told) return failWithoutResponse(error, { request: url }).catch(reportHookError); // the connection was cut while the body was read
-      if (error?.name !== 'FetchError') reportHookError(error); // a FetchError already went to onError/onFatal and `error`
+      if (unauthorized) {
+        return; // retried below
+      }
+      if (!told) {
+        return failWithoutResponse(error, { request: url }).catch(reportHookError); // the connection was cut while the body was read
+      }
+      if (error?.name !== 'FetchError') {
+        reportHookError(error); // a FetchError already went to onError/onFatal and `error`
+      }
     });
 
-    if (!unauthorized) return result;
+    if (!unauthorized) {
+      return result;
+    }
 
     const retry = { ...options };
 
@@ -253,7 +302,9 @@ export default defineNuxtPlugin(({ provide }) => {
     const { claims, expire, isExpired, isLoading, token } = useAuth();
     const canRenew = import.meta.client && Boolean(claims.value) && !isExpired.value && !renewed.has(options); // same renewal as `api`
 
-    if (import.meta.client && token.value) await nuxtApp.$auth0?.getTokenSilently();
+    if (import.meta.client && token.value) {
+      await nuxtApp.$auth0?.getTokenSilently();
+    }
     const tenant = requireTenant(url, options);
 
     const response = await $fetch.raw(url, {
@@ -268,16 +319,21 @@ export default defineNuxtPlugin(({ provide }) => {
       retry: false,
       signal: options.controller?.signal,
     }).then(response => response as ApiStreamResponse).catch(async (error: Error): Promise<undefined> => {
-      if (error?.name === 'AbortError' || options.controller?.signal.aborted) return; // aborts are intended
+      if (error?.name === 'AbortError' || options.controller?.signal.aborted) {
+        return; // aborts are intended
+      }
 
-      if (options.onFatal) await options.onFatal(error);
-      else {
+      if (options.onFatal) {
+        await options.onFatal(error);
+      } else {
         logger.warn(`${nameOf(url, options.method)} stream failed without a response and has no onFatal: critical errors should be handled with onFatal`, error.cause ?? error); // the message of a FetchError carries the query string
         await options.onError?.(error, { request: url, response: Response.error() as FetchResponse<unknown> }); // status 0: no response
       }
     });
 
-    if (!response) return;
+    if (!response) {
+      return;
+    }
 
     if (response.status === 401 && canRenew) { // renew once and repeat, the first attempt reports nothing
       const retry = { ...options };
@@ -288,9 +344,13 @@ export default defineNuxtPlugin(({ provide }) => {
       return renewToken().then(() => stream(url, retry));
     }
 
-    if (response.status === 401 && renewed.has(options) && !isLoading.value) expire('the api refused a fresh token');
+    if (response.status === 401 && renewed.has(options) && !isLoading.value) {
+      expire('the api refused a fresh token');
+    }
 
-    if (response.status >= 500) logger.error(`${nameOf(url, options.method)} answered ${response.status}`);
+    if (response.status >= 500) {
+      logger.error(`${nameOf(url, options.method)} answered ${response.status}`);
+    }
 
     if (response.status >= 400) {
       const reason = await response.clone().json().catch(() => undefined); // api error body, when it is json

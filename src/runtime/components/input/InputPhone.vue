@@ -33,7 +33,9 @@ const country = ref<CountryCode>(props.country);
 const national = ref(''); // digits typed after the calling code
 
 const toE164 = (code: CountryCode, digits: string) => {
-  if (!digits) return '';
+  if (!digits) {
+    return '';
+  }
 
   return parsePhoneNumberFromString(digits, code)?.number ?? `+${getCountryCallingCode(code)}${digits}`; // the parser drops trunk prefixes (0)
 };
@@ -59,9 +61,13 @@ const labelStyle = computed(() => (props.size ? LABEL_SIZES[props.size] : { font
 const isValid = computed(() => Boolean(phone.value) && Boolean(parsePhoneNumberFromString(phone.value)?.isValid()));
 
 const state = computed(() => {
-  if (props.state !== undefined) return props.state;
+  if (props.state !== undefined) {
+    return props.state;
+  }
 
-  if (!phone.value || isValid.value) return null;
+  if (!phone.value || isValid.value) {
+    return null;
+  }
 
   return validatePhoneNumberLength(phone.value) === 'TOO_SHORT' ? null : false; // still typing
 });
@@ -74,7 +80,9 @@ const update = (value: unknown) => {
   const text = String(value ?? '');
   const parsed = text.trim().startsWith('+') ? parsePhoneNumberFromString(text) : undefined; // pasted or autofilled with the calling code
 
-  if (parsed?.country) country.value = parsed.country;
+  if (parsed?.country) {
+    country.value = parsed.country;
+  }
 
   national.value = parsed ? parsed.nationalNumber : text.replace(/\D/g, '');
   phone.value = toE164(country.value, national.value);
@@ -86,17 +94,23 @@ const updateCountry = (code: unknown) => {
 };
 
 watchImmediate(phone, (value) => { // a model set from outside (saved profile, reset)
-  if (value === toE164(country.value, national.value)) return;
+  if (value === toE164(country.value, national.value)) {
+    return;
+  }
 
   const parsed = parsePhoneNumberFromString(value ?? '', country.value); // E.164 or national digits of the current country
 
-  if (parsed?.country) country.value = parsed.country;
+  if (parsed?.country) {
+    country.value = parsed.country;
+  }
 
   national.value = parsed ? parsed.nationalNumber : String(value ?? '').replace(`+${getCountryCallingCode(country.value)}`, '').replace(/\D/g, ''); // too short to parse: +551
 });
 
 watch(() => props.country, (code) => {
-  if (!phone.value) country.value = code; // only while empty
+  if (!phone.value) {
+    country.value = code; // only while empty
+  }
 });
 
 watchImmediate(isValid, value => (valid.value = value));

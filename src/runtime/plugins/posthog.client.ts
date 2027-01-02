@@ -22,20 +22,28 @@ const AUTHORIZATION_CLAIM = 'https://merka.ly/authorization'; // roles claim the
 const groupProperties = async (nuxtApp: NuxtApp, organization?: MerkalyOrganization) => { // empty until the organization loads
   const properties: Record<string, unknown> = {};
 
-  if (organization) await nuxtApp.callHook('merkaly:posthog:organization', { organization, properties });
+  if (organization) {
+    await nuxtApp.callHook('merkaly:posthog:organization', { organization, properties });
+  }
 
   return properties;
 };
 
 const detailAttributes = (detail: unknown): LogAttributes => { // an Error alone serializes empty: taken apart
-  if (!(detail instanceof Error)) return { detail: detail as LogAttributeValue };
+  if (!(detail instanceof Error)) {
+    return { detail: detail as LogAttributeValue };
+  }
 
   return { 'exception.message': detail.message, 'exception.stacktrace': detail.stack };
 };
 
 export default defineNuxtPlugin((nuxtApp) => {
-  if (import.meta.dev) return; // production only
-  if (window.self !== window.top) return; // inside an iframe (store preview of the admin): same as without a key, no events, persons or cookie
+  if (import.meta.dev) {
+    return; // production only
+  }
+  if (window.self !== window.top) {
+    return; // inside an iframe (store preview of the admin): same as without a key, no events, persons or cookie
+  }
 
   const { public: $config } = useRuntimeConfig();
 
@@ -65,7 +73,9 @@ export default defineNuxtPlugin((nuxtApp) => {
       return void groupProperties(nuxtApp, organizationData.value).then((properties) => {
         const group = JSON.stringify({ id: organization.value, properties });
 
-        if (!Object.keys(properties).length || group === sentGroup.value) return;
+        if (!Object.keys(properties).length || group === sentGroup.value) {
+          return;
+        }
 
         posthog.group('organization', organization.value, properties); // $groupidentify only on a change: a rename updates the same group
         sentGroup.value = group;
@@ -81,13 +91,17 @@ export default defineNuxtPlugin((nuxtApp) => {
   const identifyUser = () => { // signed in: the person, before any event of the session
     const sub = claims.value?.sub;
 
-    if (!sub) return; // anonymous visitor (store): merged into the person on login or checkout
+    if (!sub) {
+      return; // anonymous visitor (store): merged into the person on login or checkout
+    }
 
     posthog.identify(sub); // email and name go in every $pageview: no $set event on every page load
   };
 
   const withPerson = (event: CaptureResult) => { // the pageview creates the person with email and name, whatever arrives first
-    if (!claims.value?.sub || event.event !== '$pageview') return event;
+    if (!claims.value?.sub || event.event !== '$pageview') {
+      return event;
+    }
 
     event.$set = { ...event.$set, ...personProperties() };
 
@@ -97,7 +111,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   let lastPath: string | undefined; // page of the last $pageview
 
   const capturePageview = () => { // first load and every navigation that changes the path, with the title of the page already set
-    if (document.visibilityState !== 'visible' || location.pathname === lastPath) return; // hidden tab: sent when the visitor comes back
+    if (document.visibilityState !== 'visible' || location.pathname === lastPath) {
+      return; // hidden tab: sent when the visitor comes back
+    }
 
     lastPath = location.pathname;
     posthog.capture('$pageview', { title: document.title });
@@ -134,9 +150,13 @@ export default defineNuxtPlugin((nuxtApp) => {
     watch([organization, isStaff, organizationData], registerContext); // organization switch, login, logout or the organization reloaded (rename)
 
     watch(() => claims.value?.sub, (sub, previous) => {
-      if (sub) return identifyUser(); // login after the first pageview
+      if (sub) {
+        return identifyUser(); // login after the first pageview
+      }
 
-      if (!previous) return;
+      if (!previous) {
+        return;
+      }
 
       posthog.reset(); // logout: back to an anonymous visitor
       registerContext(); // reset drops super properties, the store is still the same

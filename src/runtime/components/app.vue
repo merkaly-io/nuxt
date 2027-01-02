@@ -32,15 +32,25 @@ const blocking = computed(() => waitsForAuth && isLoading.value && !fromServer.v
 const nuxtError = useError(); // error.vue (createError / showError)
 
 const shouldShowConsent = computed(() => { // the cookie banner, never over loading or error screens
-  if (!$config.merkaly.consent?.enabled) return false; // merkaly.consent.enabled: false
+  if (!$config.merkaly.consent?.enabled) {
+    return false; // merkaly.consent.enabled: false
+  }
 
-  if (blocking.value) return false; // loading screen
+  if (blocking.value) {
+    return false; // loading screen
+  }
 
-  if (error.value) return false; // session error (AuthError or the #error slot)
+  if (error.value) {
+    return false; // session error (AuthError or the #error slot)
+  }
 
-  if (nuxtError.value) return false; // error.vue, 404 included
+  if (nuxtError.value) {
+    return false; // error.vue, 404 included
+  }
 
-  if ($route.meta.consent === false) return false; // custom error page: definePageMeta({ consent: false })
+  if ($route.meta.consent === false) {
+    return false; // custom error page: definePageMeta({ consent: false })
+  }
 
   return true;
 });

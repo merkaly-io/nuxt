@@ -7,8 +7,12 @@ type FieldAttrs = FieldConstraints & { state?: boolean | null };
 
 const handlers: Record<string, (entry: FieldConstraints, constraints: unknown[]) => void> = {
   isLength(entry, [min, max]) {
-    if ((min as number) > 0) entry.minlength = min as number;
-    if (max != null) entry.maxlength = max as number;
+    if ((min as number) > 0) {
+      entry.minlength = min as number;
+    }
+    if (max != null) {
+      entry.maxlength = max as number;
+    }
   },
   isNotEmpty(entry) {
     entry.required = true;
@@ -21,10 +25,14 @@ function extractConstraints<T extends object>(constructor: () => void): { [K in 
 
   for (const meta of metadata) {
     const prop = meta.propertyName as keyof T;
-    if (!constraints[prop]) constraints[prop] = {};
+    if (!constraints[prop]) {
+      constraints[prop] = {};
+    }
 
     const handler = handlers[meta.name!];
-    if (handler) handler(constraints[prop]!, meta.constraints ?? []);
+    if (handler) {
+      handler(constraints[prop]!, meta.constraints ?? []);
+    }
   }
 
   return constraints;
@@ -44,8 +52,12 @@ function applyErrors(result: ValidationError[], errors: Record<string, string>, 
     const message = failures.get(key) ?? '';
     const isValid = !failures.has(key);
 
-    if (errors[key] !== message) errors[key] = message; // real changes only: a re-render mid-typing drops a trailing space
-    if (state[key] !== isValid) state[key] = isValid;
+    if (errors[key] !== message) {
+      errors[key] = message; // real changes only: a re-render mid-typing drops a trailing space
+    }
+    if (state[key] !== isValid) {
+      state[key] = isValid;
+    }
   }
 }
 

@@ -42,7 +42,9 @@ export const useAuth = () => {
   const logout = () => nuxtApp.$auth0.logout();
 
   const expire = (reason = 'no reason given') => { // drops the dead token and asks for a new login (never a logout), one modal and one log however many calls fail
-    if (!isExpired.value) logger.warn(`session expired: ${reason}`);
+    if (!isExpired.value) {
+      logger.warn(`session expired: ${reason}`);
+    }
 
     token.value = null;
     isExpired.value = true;

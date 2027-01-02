@@ -54,7 +54,9 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
 
     const isRead = currentOptions.method === 'GET';
 
-    if (isRead) controller.abort(); // the newest read wins, an older answer never lands on top; writes always finish
+    if (isRead) {
+      controller.abort(); // the newest read wins, an older answer never lands on top; writes always finish
+    }
 
     const current = controller = new AbortController();
     const isReplaced = () => isRead && current !== controller;
@@ -71,7 +73,9 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
       params,
     })
       .finally(() => { // any exit (token, tenant, abort, response): never leave a spinner on
-        if (!isReplaced()) loading.value = false;
+        if (!isReplaced()) {
+          loading.value = false;
+        }
       })
       .then(() => isReplaced() ? latest : undefined); // a replaced read waits for the newest: `data` is always ready after `await execute()`
 
@@ -81,7 +85,9 @@ function useApi<TData = unknown, TMeta = Record<string, unknown>, TParams extend
   if (initialOptions.immediate) {
     const instance = getCurrentInstance();
 
-    if (instance) onServerPrefetch(() => execute().then(() => void (prefetched.value = true))); // also on the client (never runs): Vue numbers useId by serverPrefetch boundaries
+    if (instance) {
+      onServerPrefetch(() => execute().then(() => void (prefetched.value = true))); // also on the client (never runs): Vue numbers useId by serverPrefetch boundaries
+    }
 
     if (import.meta.server ? !instance : !(nuxtApp.isHydrating && prefetched.value)) {
       void execute(); // hydrating with server data: no second request

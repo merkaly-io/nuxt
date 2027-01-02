@@ -18,7 +18,9 @@ function writeAttributes(el: HTMLElement, events: Map<string, EventProperties>) 
     .filter(name => name.startsWith(ATTRIBUTE))
     .forEach(name => el.removeAttribute(name));
 
-  if (!events.size) return;
+  if (!events.size) {
+    return;
+  }
 
   el.setAttribute(ATTRIBUTE, [...events.keys()].join(' ')); // several events: [data-event~="name"]
 
@@ -31,7 +33,9 @@ function isRepeatedByLabel(el: HTMLElement, target: Element) { // the browser cl
   const label = target.closest('label');
   const control = label?.control;
 
-  if (!control || !el.contains(control)) return false; // the second click never reaches this element
+  if (!control || !el.contains(control)) {
+    return false; // the second click never reaches this element
+  }
 
   return !label.contains(target.closest(CONTROLS)); // a click on a control inside the label is not repeated
 }
@@ -42,7 +46,9 @@ function createEventDirective(nuxtApp: NuxtApp): EventDirective {
 
   function listen(el: HTMLElement) { // one listener per element, however many v-event it has
     el.addEventListener('click', ({ target }) => {
-      if (el.matches(DISABLED) || isRepeatedByLabel(el, target as Element)) return;
+      if (el.matches(DISABLED) || isRepeatedByLabel(el, target as Element)) {
+        return;
+      }
 
       elements.get(el)?.forEach((properties, name) => sendEvent(name, properties));
     });
@@ -52,12 +58,16 @@ function createEventDirective(nuxtApp: NuxtApp): EventDirective {
     const events = new Map<string, EventProperties>();
 
     dirs?.filter(({ dir }) => dir === directive).forEach(({ arg, value }) => {
-      if (!arg) return logger.warn('v-event needs a name: v-event:[EVENT.name]', { tag: el.localName, text: el.textContent?.trim().slice(0, 100) }); // loud, not fatal
+      if (!arg) {
+        return logger.warn('v-event needs a name: v-event:[EVENT.name]', { tag: el.localName, text: el.textContent?.trim().slice(0, 100) }); // loud, not fatal
+      }
 
       events.set(arg, value ?? {});
     });
 
-    if (!elements.has(el)) listen(el);
+    if (!elements.has(el)) {
+      listen(el);
+    }
 
     elements.set(el, events);
     writeAttributes(el, events);

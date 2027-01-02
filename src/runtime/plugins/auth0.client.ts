@@ -55,7 +55,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       .catch((err: GenericError) => {
         tokenError = err;
 
-        if (NO_SESSION_ERRORS.includes(err.error)) return token.value ? expire(`Auth0 refused the renewal (${err.error})`) : undefined; // had a session: revoked or rotated; none: signed out, quietly
+        if (NO_SESSION_ERRORS.includes(err.error)) {
+          return token.value ? expire(`Auth0 refused the renewal (${err.error})`) : undefined; // had a session: revoked or rotated; none: signed out, quietly
+        }
 
         logger.warn('getTokenSilently failed – fallback, user logged in?', err);
       });
@@ -67,7 +69,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
     .then(() => callHook('merkaly:tenant', claims.value))
     .then(() => callHook('merkaly:auth', claims.value))
     .catch((reason) => { // a throwing handler must not leave the app stuck: the error slot, unless the app already called fail(...)
-      if (!error.value) return fail({ message: (reason as Error)?.message || String(reason), stage: 'tenant' });
+      if (!error.value) {
+        return fail({ message: (reason as Error)?.message || String(reason), stage: 'tenant' });
+      }
     })
     .then(() => runBootstrap(nuxtApp)); // stops on an earlier failure
 
@@ -78,14 +82,18 @@ export default defineNuxtPlugin(async (nuxtApp) => {
   };
 
   const login = () => {
-    if (isStarting.value && location.pathname === callbackPath) return; // boot: the auth middleware got here first and MKAuth logs in with the page asked for
+    if (isStarting.value && location.pathname === callbackPath) {
+      return; // boot: the auth middleware got here first and MKAuth logs in with the page asked for
+    }
 
     return auth0.loginWithRedirect({ appState: { target: location.pathname + location.search } });
   };
 
   const startSession = async () => {
     if (claims.value && !token.value && tokenError && !NO_SESSION_ERRORS.includes(tokenError.error)) {
-      if (!isPublicPage()) return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
+      if (!isPublicPage()) {
+        return fail({ message: tokenError.error_description || tokenError.message, stage: 'token' }); // a known user without a token is a real failure
+      }
 
       logger.warn('token failed on a public page, continuing anonymous', tokenError); // transient (network, Auth0 down): the page still renders
       claims.value = undefined; // anonymous for this visit; the Auth0 cache stays for the next load
@@ -180,7 +188,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       onFatal: (reason: Error) => void (failure = reason ?? {}), // network or aborted
     });
 
-    if (failure) throw new Error(String(failure.message || 'Failed to link the account')); // callers handle it in .catch
+    if (failure) {
+      throw new Error(String(failure.message || 'Failed to link the account')); // callers handle it in .catch
+    }
 
     return linked;
   };
